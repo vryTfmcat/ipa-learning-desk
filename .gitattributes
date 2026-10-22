@@ -1,0 +1,5 @@
+* text=auto
+# Preserve literal CRLF in Windows launchers, including GitHub ZIP downloads.
+*.cmd -text
+*.ps1 text eol=crlf
+*.ogg binary
