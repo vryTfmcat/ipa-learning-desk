@@ -36,7 +36,7 @@ python launch.py
 
 `user-data/state.json` 保存记录，`user-data/recordings/` 保存真实音频，默认忽略 Git。导出包包含私人声音，不默认进入 Vault 或云端。录音使用浏览器实际支持的 WebM/Ogg/MP4 格式，未做 WAV 转码。最多单次录制 60 秒、保存 12 MiB；拒绝麦克风权限时仍可听参考和做听辨。
 
-音频波形使用原生 Canvas + Web Audio 绘制；首版没有引入 Wavesurfer，减少依赖。没有裁剪、声谱图、自动发音评分或多说话人训练。Mac 验收已通过本机合成和浏览器测试。
+音频波形与声谱图使用原生 Canvas + Web Audio 绘制；首版没有引入 Wavesurfer，减少依赖。没有裁剪、自动发音评分、变速变调或多说话人训练；声谱图仅作声学观察辅助。新程序只调用本工程内置英语合成模块，Mac 验收已通过本机合成和隔离单元测试。
 
 ## 素材
 
@@ -81,3 +81,9 @@ python launch.py
 从侧栏「英语发声」打开音素键盘、拼写练习和自由输入，也可直达 `/#compose`。内置 40 个美式英语音素、30 条词库课程和 eSpeak NG 引擎适配。安装本机 eSpeak NG 后可合成与转写。真人参考和录音功能继续独立可用。当前服务统一使用内置引擎。移入的英语数据、逻辑和引擎来自 MIT 许可项目，完整许可见 `static/english/LICENSE.txt`。
 
 拼写记录和声音设置保存在浏览器，使用独立 JSON 导入/导出。换端口或从旧打字页迁移时，请在旧地址导出，在新页面的「拼写练习」导入。学习台的录音与听辨 ZIP 沿用原有格式。
+
+## 声谱图切换与选段导出 WAV（WorkBuddy 09 第一批）
+
+- **视图切换**：监听与对照区顶部新增「波形 / 声谱图」切换按钮，两轨共用同一秒刻度与时间缩放；使用 `static/audio_tools.mjs` 的纯 JS Hann 窗 + 基 2 FFT 计算并缓存声谱图，纵轴标注 0–8 kHz（受奈奎斯特频率上限约束）。拖选、数值边界、循环与 A/B 交替播放行为保持一致。
+- **选段导出 WAV**：示范与本人音轨各新增「↓ 导出选段 WAV」，仅根据已解码通道切片导出 16-bit PCM WAV 下载，不改写 `user-data/`、原录音文件或 `state.json`。
+- **验证边界**：`node tests/audio_tools.test.mjs`（6 项）与 `python3 -m unittest discover -s tests -v`（12 项）在隔离数据下通过；`tests/segments.cjs` 浏览器端到端回归（含声谱图与导出用例）待在已配置 Playwright/Chrome 的环境复跑，真人实听与界面试用待本人验收。

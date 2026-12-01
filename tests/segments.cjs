@@ -1,9 +1,9 @@
-const {chromium}=require('C:/Users/86137/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require(process.env.IPA_TEST_PLAYWRIGHT||'C:/Users/86137/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const {spawn}=require('node:child_process');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ipa-segments-test-'));
 const base='http://127.0.0.1:18789',restoreBase='http://127.0.0.1:18790',servers=[],checks=[],errors=[];let browser,maxActive=0;
-function launch(port,store){const p=spawn('C:/Users/86137/miniforge3/python.exe',['server.py','--port',String(port),'--store',store],{cwd:root,env:{...process.env,PYTHONUTF8:'1',PYTHONDONTWRITEBYTECODE:'1'},windowsHide:true});servers.push(p);return p;}
+function launch(port,store){const p=spawn(process.env.IPA_TEST_PYTHON||'C:/Users/86137/miniforge3/python.exe',['server.py','--port',String(port),'--store',store],{cwd:root,env:{...process.env,PYTHONUTF8:'1',PYTHONDONTWRITEBYTECODE:'1'},windowsHide:true});servers.push(p);return p;}
 async function ready(url){for(let i=0;i<60;i++){try{if((await fetch(url+'/api/health')).ok)return;}catch{}await new Promise(r=>setTimeout(r,100));}throw Error('Server unavailable');}
 async function post(url,route,body,token,raw=false){const r=await fetch(url+route,{method:'POST',headers:{'X-IPA-Token':token,...(raw?{}:{'Content-Type':'application/json'})},body:raw?body:JSON.stringify(body)});assert.equal(r.status,200,await r.clone().text());return raw?r:r.json();}
 function wav(seconds){const rate=8000,n=Math.round(seconds*rate),b=Buffer.alloc(44+n*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(9000*Math.sin(2*Math.PI*440*i/rate)),44+i*2);return b;}
@@ -16,7 +16,7 @@ function check(s){checks.push(s);console.log('PASS '+s);}
  const long=await add('i','commons-i-01',3),short=await add('i','commons-i-01',1.2),noRef=await add('s',null,1.8);
  await post(base,'/api/note',{id:long.id,note:'保留旧备注与原音频'},token);
  const originalHash=hash(Buffer.from(await(await fetch(base+'/recordings/'+long.file)).arrayBuffer()));
- browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+ browser=await chromium.launch({executablePath:process.env.IPA_TEST_CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required']});
  const context=await browser.newContext({viewport:{width:1440,height:1100},permissions:['microphone']});
  await context.addInitScript(()=>{
    window.__audioLog=[];window.__activeSources=new Set();window.__maxActive=0;window.__media=[];
@@ -38,11 +38,36 @@ function check(s){checks.push(s);console.log('PASS '+s);}
  const axes=await page.evaluate(()=>{const a=document.querySelector('#reference-wave'),b=document.querySelector('#record-wave');return [+a.dataset.extent,+b.dataset.extent,+a.dataset.duration,+b.dataset.duration,a.clientWidth,b.clientWidth];});
  assert.equal(axes[0],axes[1]);assert.equal(axes[4],axes[5]);assert.equal(axes[3],3);assert.ok(Math.abs(axes[2]-axes[3])>.1);
  const blank=await page.evaluate(()=>{const cv=document.querySelector('#reference-wave'),ctx=cv.getContext('2d'),start=Math.ceil((14+(cv.clientWidth-28)*(+cv.dataset.duration+.03)/(+cv.dataset.extent))*devicePixelRatio);const p=ctx.getImageData(start,0,cv.width-start,Math.floor(82*devicePixelRatio)).data;for(let i=0;i<p.length;i+=4)if(p[i]===130&&p[i+1]===157&&p[i+2]===134&&p[i+3]>0)return false;return true;});assert.ok(blank);check('different durations share equal second scale; no waveform beyond shorter audio');
+ assert.ok(await page.locator('#reference-segment-export').isDisabled());
+ assert.ok(await page.locator('#recording-segment-export').isDisabled());
+ const showSpectrum=()=>page.click('[data-segment-view="spectrogram"]');
+ await showSpectrum();assert.equal(await page.locator('[data-segment-view="spectrogram"]').getAttribute('aria-pressed'),'true');
+ const spectra=await page.evaluate(()=>['reference-wave','record-wave'].map(id=>{
+   const canvas=document.getElementById(id),ctx=canvas.getContext('2d'),{view,extent,duration}=canvas.dataset;
+   const at=time=>ctx.getImageData(Math.floor((14+(canvas.clientWidth-28)*time/extent)*devicePixelRatio),Math.floor(18*devicePixelRatio),1,1).data[3];
+   return {view,extent,body:at(duration/2),tail:at((Number(duration)+Number(extent))/2)};
+ }));
+ assert.deepEqual(spectra.map(track=>track.view),['spectrogram','spectrogram']);
+ assert.equal(spectra[0].extent,spectra[1].extent);assert.equal(spectra[0].body,255);assert.equal(spectra[1].body,255);assert.equal(spectra[0].tail,0);
+ check('spectrogram toggle draws both tracks on a shared axis and leaves the shorter tail blank');
  const r=await page.locator('#reference-wave').boundingBox(),extent=axes[0],px=t=>r.x+14+t/extent*(r.width-28);
  await page.mouse.move(px(.1),r.y+40);await page.mouse.down();await page.mouse.move(px(.4),r.y+40,{steps:8});await page.mouse.up();
  assert.ok(Math.abs(Number(await page.locator('#reference-start').inputValue())-.1)<.005);
  await page.mouse.move(px(.4),r.y+40);await page.mouse.down();await page.mouse.move(px(.55),r.y+40,{steps:6});await page.mouse.up();assert.ok(Math.abs(Number(await page.locator('#reference-end').inputValue())-.55)<.005);
  await inputs('recording',.2,.5);check('desktop drag selection, draggable boundary and precise time inputs');
+ const beforeExport=await(await fetch(base+'/api/state')).text();
+ for(const [kind,start,end] of [['reference',.1,.55],['recording',.2,.5]]){
+   const [download]=await Promise.all([page.waitForEvent('download'),page.click(`#${kind}-segment-export`)]);
+   assert.match(download.suggestedFilename(),new RegExp(`^i-${kind}-.*\\.wav$`));
+   const bytes=fs.readFileSync(await download.path()),rate=bytes.readUInt32LE(24),align=bytes.readUInt16LE(32);
+   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WAVE');
+   assert.ok(Math.abs(bytes.readUInt32LE(40)/align/rate-(end-start))<.006);
+ }
+ assert.equal(await(await fetch(base+'/api/state')).text(),beforeExport);
+ assert.equal(hash(Buffer.from(await(await fetch(base+'/recordings/'+long.file)).arrayBuffer())),originalHash);
+ await page.click('[data-segment-view="waveform"]');assert.equal(await page.locator('#reference-wave').getAttribute('data-view'),'waveform');
+ await showSpectrum();assert.equal(await page.locator('#recording-end').inputValue(),'0.500');
+ check('both tracks download only the selected slice without changing stored audio or state; toggling preserves ranges');
  for(const [a,b] of [[0,0],[.1,.101],[-1,.2],[0,999]]){await inputs('recording',a,b);assert.match(await page.locator('#toast').textContent(),/有效范围/);}
  await page.click('#recording-segment-clear');assert.ok(await page.locator('#recording-segment-play').isDisabled());await inputs('recording',0,.02);assert.ok(await page.locator('#recording-segment-play').isEnabled());check('empty, sub-20ms, negative, beyond-duration ranges rejected; 20ms accepted');
  await inputs('recording',.2,1);await page.click('#recording-segment-play');await page.waitForTimeout(100);await page.click('#recording-segment-pause');const paused=(await starts()).length;await page.waitForTimeout(180);assert.equal((await starts()).length,paused);await page.click('#recording-segment-pause');await page.waitForTimeout(60);const resumed=(await starts()).at(-1);assert.ok(resumed.offset>.25&&resumed.offset<1);await stop();check('selection playback has precise offset and duration; pause resumes position');

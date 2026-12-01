@@ -289,7 +289,7 @@ async function init(){
   [catalog,mandarin]=await Promise.all([json('/api/catalog'),json('/mandarin.json')]);token=catalog.token;phones=new Map(catalog.phones.map(p=>[p.id,p]));
   $('#inventory-summary').textContent=`${catalog.phones.length} 个条目 · ${catalog.samples.length} 段真人参考 · 录音保存在本机`;
   [state,legacy]=await Promise.all([json('/api/state'),json('/api/phonemes')]);
-  desk=new SegmentDesk({context:audioContext,interrupt:stop,canPlay:()=>{if(micOpening||recorder?.state==='recording')throw new Error('请先停止录音，再播放选段');},notify:toast,changed:()=>{},read:async url=>(await request(url)).arrayBuffer()});
+  desk=new SegmentDesk({context:audioContext,interrupt:stop,canPlay:()=>{if(micOpening||recorder?.state==='recording')throw new Error('请先停止录音，再播放选段');},notify:toast,changed:()=>{},read:async url=>(await request(url)).arrayBuffer(),phone:()=>phones.get(selected)?.ipa||selected});
   try{const pref=JSON.parse(localStorage.getItem('ipa-learning-mode'));if(pref?.mode==='mandarin'){learningMode='mandarin';if(mandarin.lessons.some(x=>x.id===pref.lesson))lessonId=pref.lesson;selected=lesson().phone;}}catch{}
   bind();renderMode();renderTiles();renderPhone();renderCompare();
   english=setupEnglish({phonemes:legacy, request:json, play:playEnglish, stop, toast});
