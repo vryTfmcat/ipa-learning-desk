@@ -1,7 +1,6 @@
 """IPA study prototype. Localhost only; private recordings stay in user-data/."""
 import argparse
 import base64
-import importlib.util
 import io
 import json
 import mimetypes
@@ -18,6 +17,8 @@ import zipfile
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, unquote
+
+import english_speech
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 24 * 1024 * 1024
@@ -203,16 +204,7 @@ class App(ThreadingHTTPServer):
         self.samples = {x['id']: x for x in self.catalog['samples']}
         self.questions = {}
         self.speech = None
-        self.engine_error = None
-        self.engine = None
-        try:
-            config = json.loads((ROOT / 'config.json').read_text(encoding='utf-8'))
-            source = Path(config['speech_source'])
-            spec = importlib.util.spec_from_file_location('ipa_legacy_speech', source)
-            self.engine = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(self.engine)
-        except Exception as exc:
-            self.engine_error = str(exc)
+        self.engine = english_speech
         super().__init__(('127.0.0.1', port), Handler)
 
 
@@ -248,7 +240,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 return self.send(app.store.read())
         if path == '/api/health':
-            return self.send({'ok': True, 'features': ['segments-v1', 'mandarin-v1'], 'engine': app.engine is not None, 'engine_error': app.engine_error})
+            return self.send({'ok': True, 'features': ['segments-v1', 'mandarin-v1', 'english-typing-v1'], 'engine': app.engine is not None, 'engine_error': None})
         if path == '/api/phonemes':
             return self.send(app.engine.load_phonemes()[0] if app.engine else [])
         if path == '/api/export':
@@ -283,6 +275,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.send({'error': '文件不存在'}, status=404)
         mime = mimetypes.guess_type(str(target))[0] or 'application/octet-stream'
         return self.send(target.read_bytes(), mime)
+
+    def english_request(self, path, body):
+        app = self.server
+        try:
+            with LOCK:
+                if app.speech is None:
+                    app.speech = app.engine.SpeechService()
+                if path == '/api/english/analyze':
+                    return self.send(app.speech.analyze(body.get('text')))
+                mode = body.get('mode')
+                if mode not in ('text', 'phonemes'):
+                    raise ValueError('请求的发音类型无效')
+                wav = app.speech.synthesize(mode, body.get('value'), body.get('rate'))
+            return self.send(wav, 'audio/wav')
+        except app.engine.ApiError as exc:
+            return self.send({'error': exc.message}, status=exc.status)
 
     def do_POST(self):
         app = self.server
@@ -350,6 +358,8 @@ class Handler(BaseHTTPRequestHandler):
                     state['attempts'].append(item)
                     write_json(app.store.file, state)
                 return self.send(item)
+            if path in ('/api/english/analyze', '/api/english/speech'):
+                return self.english_request(path, body)
             if path == '/api/speech':
                 if not app.engine:
                     return self.send({'error': '音素机源码不可用；真人试听和录音仍可使用'}, status=503)

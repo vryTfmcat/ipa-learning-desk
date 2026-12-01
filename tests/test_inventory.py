@@ -23,8 +23,7 @@ class InventoryChecks(unittest.TestCase):
         ids=[p['id'] for p in self.phones]
         self.assertEqual(len(ids),len(set(ids)))
         self.assertTrue({'i','y','s','sh','p','b','u','a'}.issubset(ids))
-        source=Path(json.loads((ROOT/'config.json').read_text(encoding='utf-8'))['speech_source'])
-        engine={p['id'] for p in json.loads((source.parent/'data/phonemes.json').read_text(encoding='utf-8'))}
+        engine={p['id'] for p in json.loads((ROOT/'data/english-phonemes.json').read_text(encoding='utf-8'))}
         for p in self.phones:
             if p.get('legacy'):self.assertIn(p['legacy'],engine)
             if p['kind']=='附加符':self.assertNotIn('◌',p['raw'])

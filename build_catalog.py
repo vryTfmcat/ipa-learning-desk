@@ -11,7 +11,7 @@ OLD_IDS = {'i':'i','y':'y','s':'s','ʃ':'sh','p':'p','b':'b','u':'u','a':'a'}
 
 def build():
     old = json.loads((ROOT / 'data/catalog.json').read_text(encoding='utf-8'))
-    legacy_path = Path(json.loads((ROOT / 'config.json').read_text(encoding='utf-8'))['speech_source']).parent / 'data/phonemes.json'
+    legacy_path = ROOT / 'data/english-phonemes.json'
     legacy = {p['ipa'].replace('g','ɡ'):p['id'] for p in json.loads(legacy_path.read_text(encoding='utf-8'))}
     # Engine layer is independent of inventory identities.
     result = []

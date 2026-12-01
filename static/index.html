@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPA 学习台 · 声音练习室</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/inventory.css"><link rel="stylesheet" href="/segments.css"><link rel="stylesheet" href="/mandarin.css"><script type="module" src="/app.js"></script></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>个人 Unicode 音素机</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/inventory.css"><link rel="stylesheet" href="/segments.css"><link rel="stylesheet" href="/mandarin.css"><link rel="stylesheet" href="/english/style.css"><script type="module" src="/app.js"></script></head>
 <body>
 <aside class="sidebar">
-  <a class="brand" href="#learn"><span class="brandmark">ə</span><span>IPA 学习台<small>声音练习室 / LOCAL</small></span></a>
+  <a class="brand" href="#learn"><span class="brandmark">ə</span><span>个人 Unicode 音素机<small>IPA 学习与声音练习</small></span></a>
   <div class="nav-label">学习空间</div>
   <nav aria-label="主导航">
     <button data-view="learn" class="active"><span>◈</span> 探索音标 <b>01</b></button>
     <button data-view="compare"><span>⇄</span> 差异对照 <b>02</b></button>
     <button data-view="practice"><span>◉</span> 听辨练习 <b>03</b></button>
-    <button data-view="compose"><span>⌘</span> 音素组合 <b>04</b></button>
+    <button data-view="compose"><span>⌘</span> 英语发声 <b>04</b></button>
   </nav>
   <div class="sidebar-bottom"><div class="local-dot">本机保存</div><p>参考、模仿、再听一次。<br>用自己的节奏认识声音。</p><button id="export" class="quiet">↓ 导出学习与录音</button><button id="import" class="quiet">↑ 从恢复包合并</button><input id="import-file" type="file" accept=".zip" hidden><small>恢复时合并记录，保留已有内容。</small></div>
 </aside>
 <main>
-  <header><div><span class="eyebrow">PERSONAL PHONETICS LAB</span><h1 id="page-title">从一个声音开始</h1><p id="page-subtitle">看音标，听示范，录下自己的发音。</p></div><span class="version">本地原型 · v0.4</span></header>
+  <header><div><span class="eyebrow">PERSONAL PHONETICS LAB</span><h1 id="page-title">从一个声音开始</h1><p id="page-subtitle">看音标，听示范，录下自己的发音。</p></div><span class="version">本地原型 · v0.5</span></header>
   <section id="view-learn" class="view">
     <div class="learning-modes" role="group" aria-label="学习模式"><button id="mode-ipa" class="active" aria-pressed="true">国际 IPA</button><button id="mode-mandarin" aria-pressed="false">中文 · 普通话</button></div><div id="ipa-inventory"><div class="section-heading"><h2>选择一个音 <small id="inventory-count"></small></h2><div class="segmented"><button data-filter="常用" class="selected">常用</button><button data-filter="全部">完整目录</button></div></div>
     <div class="inventory-tools"><input id="phone-search" type="search" aria-label="搜索音标" placeholder="搜索音标、名称或特征，如 ʃ / 圆唇 / 送气"><select id="phone-kind-filter" aria-label="音标分类"><option>全部分类</option><option>元音</option><option>辅音</option><option>组合音</option><option>附加符</option><option>超音段</option><option>声调</option><option>非肺部气流</option></select></div>
@@ -38,7 +38,87 @@
   </section>
   <section id="view-compare" class="view" hidden><div class="intro-banner"><span class="eyebrow">LISTEN SIDE BY SIDE</span><h2>只改变一个特征，听听差别。</h2><p>第一组：[i] 与 [y] 都是高前元音，区别在于是否圆唇。</p></div><div class="compare-grid" id="compare-grid"></div><div class="card compare-footer"><div><h3>让两种声音连续出现</h3><p class="muted">两段都是同一位示范者的来源标注样本。</p></div><button id="compare-ab" class="primary">▶ [i] → [y]</button><button id="compare-ba">▶ [y] → [i]</button><button id="go-record">去录音模仿 →</button></div></section>
   <section id="view-practice" class="view" hidden><div class="practice-layout"><article class="card quiz-card"><span class="eyebrow">LISTEN · CHOOSE · REVEAL</span><h2>你听到的是哪个音？</h2><p class="muted">练习区分 [i] 和 [y]。先播放，再选择。</p><div class="quiz-orb" aria-hidden="true">?</div><button id="quiz-play" class="primary">▶ 播放题目</button><div class="answer-buttons"><button data-answer="i" disabled><span>i</span>不圆唇</button><button data-answer="y" disabled><span>y</span>圆唇</button></div><div id="quiz-result" role="status"></div><button id="quiz-next">换一题 →</button></article><aside class="card stats-card"><span class="eyebrow">YOUR PRACTICE</span><h2>这段时间的练习</h2><div id="stats-number" class="stats-number">0<span>次作答</span></div><p id="stats-detail"></p><div class="divider"></div><p>本版使用固定的两段样本。成绩反映对这两段录音的辨认，不代表已掌握该音类，也不评价自己的发音。</p><div id="attempt-list"></div></aside></div></section>
-  <section id="view-compose" class="view" hidden><div class="intro-banner"><span class="eyebrow">POWERED BY YOUR PHONEME MACHINE</span><h2>把声音排成一串。</h2><p>复用已有音素机的 40 个英语音素。这里播放机械合成音，支持范围与真人参考分开。</p></div><article class="card"><div class="compose-head"><div id="buffer" class="ipa-buffer">选择下方音素</div><div class="controls"><button id="compose-play" class="primary">▶ 合成整串</button><button id="compose-back">退一个</button><button id="compose-clear">清空</button><button id="compose-copy">复制 IPA</button></div></div><p id="engine-status" class="muted"></p><div id="legacy-grid" class="legacy-grid"></div><p class="source-note">个人 Unicode 配音仍使用原有入口；本版可复制 IPA，尚未实现把录音直接绑定字符。</p></article></section>
+  <section id="view-compose" class="view english" hidden>
+    <div class="learning-modes" role="group" aria-label="英语发声模式">
+      <button data-english-mode="phoneme" aria-pressed="true" class="active">音素键盘</button>
+      <button data-english-mode="practice" aria-pressed="false">拼写练习</button>
+      <button data-english-mode="free" aria-pressed="false">自由输入</button>
+    </div>
+    <article class="card english-sound">
+      <div class="controls">
+        <label>音量 <input id="english-volume" type="range" min="0" max="1" step="0.05"></label>
+        <label>语速 <input id="english-rate" type="range" min="80" max="250" step="5"><output id="english-rate-value"></output></label>
+        <button id="english-mute" aria-pressed="false">静音</button>
+        <button id="english-replay" disabled>重播</button>
+      </div>
+      <p class="source-note">本区使用美式英语本机合成。示范录音和普通话课程可从「探索音标」打开。</p>
+      <p id="engine-status" class="muted" role="status"></p>
+    </article>
+
+    <article class="card" data-english-panel="phoneme">
+      <div id="english-keyboard" tabindex="0" aria-label="音素键盘输入区域">
+        <h2>拼一串音素</h2>
+        <div id="buffer" class="ipa-buffer" aria-live="polite">选择下方音素</div>
+        <p id="english-matches" class="muted"></p>
+        <p class="source-note">可点击或使用实体键盘。空格添加边界，退格删除，Esc 清空，Enter 合成。</p>
+      </div>
+      <div class="controls">
+        <button id="compose-play" class="primary">▶ 合成整串</button>
+        <button id="compose-back">退一个</button>
+        <button id="compose-clear">清空</button>
+        <button id="compose-copy">复制 IPA</button>
+      </div>
+      <div id="legacy-grid" class="english-groups"></div>
+    </article>
+
+    <article class="card" data-english-panel="practice" hidden>
+      <div class="card-heading">
+        <h2>听见你正在拼的单词</h2>
+        <label>词库 <select id="english-category"><option>全部</option><option>界面英语</option><option>编程英语</option></select></label>
+      </div>
+      <p class="muted"><span id="english-lesson-category"></span> · <span id="english-lesson-count"></span></p>
+      <h3 id="english-meaning"></h3>
+      <div id="english-word" class="english-word" aria-live="polite"></div>
+      <label class="field-label" for="english-key-input">输入拼写</label>
+      <input id="english-key-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="english-spelling-hint">
+      <p id="english-spelling-hint" class="muted"></p>
+      <div id="english-lesson-result" hidden>
+        <p id="english-lesson-ipa" class="ipa"></p>
+        <p id="english-segments"></p>
+        <p id="english-example"></p>
+      </div>
+      <div class="controls">
+        <button id="english-answer">显示答案</button>
+        <button id="english-previous">上一个</button>
+        <button id="english-repeat">重复练习</button>
+        <button id="english-next" class="primary">下一个</button>
+      </div>
+      <div class="english-progress">
+        <p id="english-stats"></p>
+        <div class="controls">
+          <button id="english-export">导出拼写记录</button>
+          <button id="english-import">导入拼写记录</button>
+          <button id="english-reset">清空拼写记录</button>
+          <input id="english-import-file" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+    </article>
+
+    <article class="card" data-english-panel="free" hidden>
+      <h2>查询美式 IPA</h2>
+      <form id="english-free-form">
+        <label class="field-label" for="english-free-input">英文单词或短句</label>
+        <div class="controls">
+          <input id="english-free-input" type="text" maxlength="256" autocomplete="off" spellcheck="false" placeholder="例如 permission denied" required>
+          <button class="primary" type="submit">分析并朗读</button>
+        </div>
+      </form>
+      <dl id="english-free-result" hidden aria-live="polite">
+        <dt>IPA</dt><dd id="english-free-ipa" class="ipa"></dd>
+        <dt>eSpeak 音素</dt><dd><code id="english-free-espeak"></code></dd>
+      </dl>
+    </article>
+  </section>
   <footer><span id="playing">声音已就绪</span><button id="stop-all">■ 停止播放</button><span id="inventory-summary">正在载入音标目录…</span></footer>
 </main><div id="toast" role="status" aria-live="polite" hidden></div>
 </body></html>
