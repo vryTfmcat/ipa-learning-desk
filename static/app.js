@@ -1,10 +1,14 @@
+import {setupIPAChart} from './ipa-chart.mjs';
 import {SegmentDesk} from './segments.js';
 import {setupEnglish} from './english/typing.mjs';
 const $ = (q) => document.querySelector(q);
 const $$ = (q) => [...document.querySelectorAll(q)];
-let catalog, state, phones, legacy = [], selected = 'i', token, currentSample;
+let catalog, state, phones, legacy = [], selected = 'i', token, currentSample, samples, exercises;
 let recorder = null, stream = null, pending = null, selectedRecording = null, recordingTarget = null;
 let context, playing = null, generation = 0, quiz = null, quizHeard = false, english;
+let quizBusy = false;
+let chartSetup;
+let chimeraAvailable = null, chimeraBusy = false, chimeraResultURL = null, chimeraReference = null;
 let pendingURL = null, toastTimer, recordingTimer, desk, micOpening = false;
 let mandarin, learningMode='ipa', lessonId='zh-i', ipaSelected='i';
 const lesson=()=>learningMode==='mandarin'?mandarin.lessons.find(l=>l.id===lessonId):null;
@@ -52,15 +56,17 @@ function wave(source, canvas, guard = null) {
   const id=kind==='reference'?currentSample?.id:(pending?'pending':selectedRecording?.id);
   return desk.load(kind,source,id??null,guard);
 }
-function sampleFor(id) { return catalog.samples.find(x=>x.phone===id); }
+function sampleFor(id) { return catalog.samples.find(x=>x.phone===id&&!x.lessons); }
 function view(name) {
   stop();
   if(micOpening||recorder?.state==='recording'){toast('请先停止当前录音');return;}
   $$('.view').forEach(x=>x.hidden = x.id !== 'view-'+name);
   $$('nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view === name));
-  const labels = {learn:['从一个声音开始','看音标，听示范，录下自己的发音。'],compare:['听见细微的差别','从一组对比，理解一个发音特征。'],practice:['把声音认出来','先听，再选择，最后揭晓。'],compose:['英语发声','拼写、查询美式 IPA，或直接用音素合成。']};
+  const labels = {learn:['从一个声音开始','看音标，听示范，录下自己的发音。'],chart:['互动国际音标表','点击音标试听，或查看写法与说明。'],compare:['听见细微的差别','从一组对比，理解一个发音特征。'],practice:['把声音认出来','先听，再选择，最后揭晓。'],compose:['英语发声','拼写、查询美式 IPA，或直接用音素合成。'],chimera:['Chimera 合成','用模拟声道合成 IPA，试听后可导出 WAV。']};
   $('#page-title').textContent=labels[name][0]; $('#page-subtitle').textContent=labels[name][1];
   if(name==='compose') english?.focus();
+  if(name==='chimera') refreshChimeraStatus();
+  if(name==='chart') openIPAChart();
   if(name==='learn') renderPhone(); if(name==='practice' && !quiz) newQuestion().catch(error);
 }
 function error(e) { toast(e.message || String(e), true); }
@@ -85,7 +91,9 @@ function selectPhone(id) {
   $$('.phone-tile').forEach(b=>b.classList.toggle('active',b.dataset.phone===selected));renderPhone();
 }
 function renderPhone() {
-  const p=phones.get(selected);currentSample=lesson()?.reference===false?null:sampleFor(selected);
+  const p=phones.get(selected), activeLesson=lesson();
+  const example=activeLesson&&catalog.samples.find(sample=>sample.lessons?.includes(activeLesson.id));
+  currentSample=example||(activeLesson?.reference===false?null:sampleFor(selected));
   $('#big-ipa').textContent=p.ipa;$('#phone-name').textContent=p.name;$('#phone-kind').textContent=p.kind;
   $('#tip').textContent=lesson()?lesson().tip:p.tip;$('#features').replaceChildren(...p.features.map(f=>{const s=document.createElement('span');s.textContent=f;return s;}));
   $('#codepoints').textContent=[...(p.raw||p.ipa)].map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' · ');
@@ -97,6 +105,7 @@ function renderPhone() {
   }
   $('#sample-badge').textContent=currentSample?'真人 · 来源页标注':'素材待补';
   $('#sample-description').textContent=currentSample?`${currentSample.transcription} · ${currentSample.author} · 原始录音`:(p.kind==='附加符'||p.kind==='超音段'||p.kind==='声调')?'这是转写标记，不是独立的音。按说明中的组合或示例练习。':'此条目暂缺本地真人参考。可查看说明、录音或使用已支持的英语映射合成。';
+  $('#try-chimera').hidden = !!activeLesson || !['元音','辅音','组合音','非肺部气流'].includes(p.kind);
   $('#play-reference').disabled=!currentSample;$('#loop-reference').disabled=!currentSample;
   $('#play-synth').hidden=learningMode==='mandarin';$('#play-synth').disabled=learningMode==='mandarin'||!p.legacy||!legacy.length;
   const detail=$('#source-detail'); detail.replaceChildren();
@@ -106,7 +115,10 @@ function renderPhone() {
     const license=document.createElement('a');license.href=s.license_url;license.target='_blank';license.rel='noreferrer';license.textContent=s.license+' ↗';
     const hash=document.createElement('small');hash.textContent='SHA-256 '+s.sha256; detail.append(text,source,license,document.createElement('br'),hash);
   } else detail.textContent=p.legacy_note||'暂未收录本地示范；可查官方音标表和发音动作来源。转写标记应放入组合或语境中学习。';
-  if(lesson()){
+  if(example){
+    $('#sample-badge').textContent='普通话真人例字';
+    $('#sample-description').textContent=example.transcription+' · '+example.author;
+  }else if(activeLesson){
     $('#sample-badge').textContent=currentSample?'通用 IPA 真人参考':'普通话真人待补';
     $('#sample-description').textContent=currentSample?`${currentSample.transcription} · ${currentSample.author} · 这是通用 IPA 素材，不是“${lesson().text}”的普通话录音。`:'本课暂无已授权的普通话真人参考；可听上方本机合成、录音并单独选段循环。';
     if(!currentSample)detail.textContent='本课未收录普通话真人录音。上方合成例字由本机 Windows 中文音色生成，不能替代真人审音。';
@@ -177,29 +189,118 @@ async function synth(ids) {
   const blob=await (await request('/api/speech',{ids})).blob();if(ticket!==generation)return;
   const url=URL.createObjectURL(blob);try{await play(url,'英语机械合成',false,ticket);}finally{URL.revokeObjectURL(url);}
 }
+const exerciseCategories = {
+  vowels: 'IPA 元音',
+  consonants: 'IPA 辅音',
+  mandarin: '普通话送气与四声',
+};
+function sampleLabel(sample) {
+  if (sample.lessons) {
+    const course = mandarin.lessons.find(row => row.id === sample.lessons[0]);
+    return `${course.text} ${course.pinyin}`;
+  }
+  return `[${phones.get(sample.phone).ipa}]`;
+}
+function comparison() {
+  const group = exercises.get($('#compare-pair').value);
+  return {...group, entries: group.samples.map(id => samples.get(id))};
+}
 function renderCompare() {
-  $('#compare-grid').replaceChildren(...['i','y'].map(id=>{
-    const p=phones.get(id),s=sampleFor(id);const card=document.createElement('article');card.className='card compare-phone';
-    const symbol=document.createElement('div');symbol.className='big-ipa';symbol.textContent=id;
-    const name=document.createElement('h2');name.textContent=p.name;
-    const info=document.createElement('p');info.textContent=id==='i'?'相同的舌位，双唇不收圆。':'保持前、高的舌位，双唇收圆。';
-    const b=document.createElement('button');b.textContent='▶ 听 ['+id+']';b.disabled=!s;b.onclick=()=>play('/'+s.file,'真人参考 ['+id+']').catch(error);
-    card.append(symbol,name,info,b);return card;
+  const {title, entries} = comparison();
+  const labels = entries.map(sampleLabel);
+  $('#compare-description').textContent = title;
+  $('#compare-ab').textContent = '▶ ' + labels.join(' → ');
+  $('#compare-ba').textContent = '▶ ' + labels.slice().reverse().join(' → ');
+  $('#compare-grid').replaceChildren(...entries.map(sample => {
+    const card = Object.assign(document.createElement('article'), {className: 'card compare-phone'});
+    const label = sampleLabel(sample);
+    const symbol = Object.assign(document.createElement('div'), {className: 'big-ipa', textContent: label});
+    const name = Object.assign(document.createElement('h2'), {
+      textContent: sample.lessons ? sample.transcription : phones.get(sample.phone).name
+    });
+    const info = Object.assign(document.createElement('p'), {textContent: `${sample.transcription} · ${sample.author}`});
+    const button = Object.assign(document.createElement('button'), {textContent: '▶ 听 ' + label});
+    button.onclick = () => play('/'+sample.file, label).catch(error);
+    card.append(symbol, name, info, button);
+    return card;
   }));
 }
-async function newQuestion(){stop();quiz=await json('/api/question');quizHeard=false;$('#quiz-result').textContent='';$('.quiz-orb').textContent='?';$$('[data-answer]').forEach(b=>b.disabled=true);$('#quiz-play').disabled=false;}
-async function answer(choice){
-  if(!quiz||!quizHeard)return;$$('[data-answer]').forEach(b=>b.disabled=true);
-  const result=await json('/api/answer',{id:quiz.id,choice});state.attempts.push(result);quiz=null;
-  const p=catalog.samples.find(s=>s.id===result.sample);$('.quiz-orb').textContent=p.phone;
-  $('#quiz-result').textContent=(result.correct?'辨认正确。':'本题听到的是 ['+p.phone+']。')+' 来源：'+p.author+' · '+p.transcription;
-  $('#quiz-play').disabled=true;renderStats();
+function setQuizBusy(busy) {
+  quizBusy = busy;
+  $('#quiz-next').disabled = busy;
+  $('#quiz-mode').disabled = busy;
+  $('#quiz-play').disabled = busy || !quiz;
+  $$('[data-answer]').forEach(button => button.disabled = busy || !quizHeard);
+}
+async function newQuestion() {
+  if (quizBusy) return;
+  stop();
+  quiz = null;
+  quizHeard = false;
+  $('#quiz-result').textContent = '';
+  $('.quiz-orb').textContent = '?';
+  $('#quiz-play').textContent = '▶ 播放题目';
+  $('#quiz-options').replaceChildren();
+  setQuizBusy(true);
+  try {
+    const mode = $('#quiz-mode').value;
+    const question = await json('/api/question?mode='+encodeURIComponent(mode));
+    const group = exercises.get(question.group);
+    if (!group) throw new Error('请重启学习台以加载新版听辨题库');
+    quiz = question;
+    $('#quiz-instructions').textContent = `${exerciseCategories[group.category]} · ${group.title}。先听，再选择。`;
+    $('#quiz-options').replaceChildren(...quiz.options.map(id => {
+      const sample = samples.get(id);
+      const button = document.createElement('button');
+      button.dataset.answer = id;
+      const label = Object.assign(document.createElement('span'), {textContent: sampleLabel(sample)});
+      button.append(label);
+      if (!sample.lessons) button.append(phones.get(sample.phone).name);
+      button.onclick = () => answer(id).catch(error);
+      return button;
+    }));
+  } finally {
+    setQuizBusy(false);
+  }
+}
+async function playQuestion() {
+  if (!quiz || quizBusy) return;
+  const current = quiz;
+  const ticket = ++generation;
+  const sample = current.revealed && samples.get(current.revealed);
+  await play(sample ? '/'+sample.file : current.audio, sample ? sampleLabel(sample) : '听辨题目', false, ticket);
+  if (quiz !== current || ticket !== generation || sample) return;
+  quizHeard = true;
+  setQuizBusy(false);
+}
+async function answer(choice) {
+  if (!quiz || !quizHeard || quizBusy) return;
+  const current = quiz;
+  setQuizBusy(true);
+  try {
+    const result = await json('/api/answer', {id: current.id, choice});
+    state.attempts.push(result);
+    quizHeard = false;
+    current.revealed = result.sample;
+    const sample = samples.get(result.sample);
+    $('.quiz-orb').textContent = sampleLabel(sample);
+    $('#quiz-result').textContent = `${result.correct ? '辨认正确。' : '本题答案是 '+sampleLabel(sample)+'。'} ${sample.transcription} · ${sample.author}`;
+    $('#quiz-play').textContent = '▶ 重听答案';
+    renderStats();
+  } finally {
+    setQuizBusy(false);
+  }
 }
 function renderStats(){
   const a=state.attempts,n=a.length,correct=a.filter(x=>x.correct).length;
   $('#stats-number').replaceChildren(document.createTextNode(String(n)),Object.assign(document.createElement('span'),{textContent:'次作答'}));
-  $('#stats-detail').textContent=n?`辨认正确 ${correct} 次 · 待复习 ${n-correct} 次`:'从两段参考音开始，记录会保存在本机。';
-  $('#attempt-list').replaceChildren(...a.slice(-5).reverse().map(x=>{const d=document.createElement('div');d.className='attempt';d.textContent=`${x.correct?'✓':'↻'} 选择 [${x.choice}] · ${new Date(x.created).toLocaleString('zh-CN')}`;return d;}));
+  $('#stats-detail').textContent=n?`辨认正确 ${correct} 次 · 待复习 ${n-correct} 次`:'作答记录会保存在本机。';
+  $('#attempt-list').replaceChildren(...a.slice(-5).reverse().map(x=>{
+    const d=document.createElement('div'); d.className='attempt';
+    const label=x.kind==='sample-choice'?sampleLabel(samples.get(x.choice)):`[${phones.get(x.choice)?.ipa||x.choice}]`;
+    d.textContent=`${x.correct?'✓':'↻'} 选择 ${label} · ${new Date(x.created).toLocaleString('zh-CN')}`;
+    return d;
+  }));
 }
 async function playEnglish(spec, settings) {
   const ticket = generation;
@@ -232,6 +333,9 @@ function renderMode(){
   for(const [id,active] of [['mode-ipa',!zh],['mode-mandarin',zh]]){$('#'+id).classList.toggle('active',active);$('#'+id).setAttribute('aria-pressed',String(active));}
   if(!zh)return;
   const l=lesson();$('#mandarin-title').textContent=`${l.text} · ${l.pinyin}`;$('#mandarin-group-label').textContent=l.group;
+  const personal=$('#mandarin-personal');
+  personal.hidden=!catalog.personalLessons.includes(l.id);
+  if(!personal.hidden) personal.textContent=`▶ 听我的拼音录音（${l.personal_pinyin}）`;
   $('#mandarin-target').textContent=`${l.group==='声调'?'音节调型':'目标部分'} [${l.ipa}]`;
   $('#mandarin-tip').textContent=l.tip;$('#mandarin-checks').replaceChildren(...l.checks.map(x=>Object.assign(document.createElement('li'),{textContent:x})));
   $('#mandarin-contrast').textContent=l.contrast+' '+l.scope;
@@ -247,12 +351,121 @@ async function speakMandarin(){
   const blob=await(await request('/api/mandarin-speech',{lesson:l.id})).blob();if(ticket!==generation)return;
   const url=URL.createObjectURL(blob);try{await play(url,`普通话本机合成 · ${l.text} ${l.pinyin}`,false,ticket);}finally{URL.revokeObjectURL(url);}
 }
+async function openIPAChart() {
+  try {
+    chartSetup ??= json('/ipa-chart.json').then(data => setupIPAChart(data, {
+      phones,
+      begin: () => { stop(); return generation; },
+      current: ticket => ticket === generation,
+      play: (url, label, ticket) => play(url, label, false, ticket),
+      available: async () => (await json('/api/chimera/status')).available,
+      synthesize: async ipa => {
+        const response = await request('/api/chimera/speech', {ipa, voice: 'male'});
+        const warning = decodeURIComponent(response.headers.get('X-Chimera-Warnings') || '');
+        if (warning) throw new Error('这个示例未完整发音 · ' + warning);
+        return response.blob();
+      },
+    }));
+    await (await chartSetup)();
+  } catch (exc) {
+    chartSetup = null;
+    $('#chart-engine-note').textContent = exc.message;
+  }
+}
+function resetChimeraResult() {
+  stop();
+  if (chimeraResultURL) URL.revokeObjectURL(chimeraResultURL);
+  chimeraResultURL = null;
+  $('#chimera-download').removeAttribute('href');
+  for (const id of ['download', 'replay', 'warnings', 'marks']) $('#chimera-'+id).hidden = true;
+  $('#chimera-status').textContent = chimeraAvailable === null ? '正在检查本机引擎。' : chimeraAvailable ? '本机引擎已就绪。' : '本机尚未配置 Chimera。';
+}
+async function refreshChimeraStatus() {
+  try {
+    chimeraAvailable = (await json('/api/chimera/status')).available;
+    if (!chimeraResultURL && !chimeraBusy) {
+      $('#chimera-status').textContent = chimeraAvailable ? '本机引擎已就绪。' : '本机尚未配置 Chimera。';
+    }
+  } catch {
+    chimeraAvailable = false;
+    $('#chimera-status').textContent = '请重启学习台以加载 Chimera 接口。';
+  }
+  $('#chimera-render').disabled = !chimeraAvailable || chimeraBusy;
+}
+async function renderChimera() {
+  if (!chimeraAvailable || chimeraBusy) return;
+  resetChimeraResult();
+  const ticket = generation;
+  const status = $('#chimera-status');
+  chimeraBusy = true;
+  $('#chimera-render').disabled = true;
+  status.textContent = '正在合成…';
+  try {
+    const response = await request('/api/chimera/speech', {
+      ipa: $('#chimera-ipa').value, voice: $('#chimera-voice').value,
+    });
+    const audio = await response.blob();
+    if (ticket !== generation) return;
+    chimeraResultURL = URL.createObjectURL(audio);
+    const download = $('#chimera-download');
+    download.href = chimeraResultURL;
+    download.hidden = false;
+    $('#chimera-replay').hidden = false;
+    const warnings = decodeURIComponent(response.headers.get('X-Chimera-Warnings') || '');
+    const notices = $('#chimera-warnings');
+    notices.textContent = warnings ? '部分输入未发音 · '+warnings : '';
+    notices.hidden = !warnings;
+    $('#chimera-marks p').textContent = decodeURIComponent(response.headers.get('X-Chimera-Marks') || '');
+    $('#chimera-marks').hidden = !$('#chimera-marks p').textContent;
+    status.textContent = '已生成 WAV。';
+    await play(chimeraResultURL, 'Chimera 合成', false, ticket);
+  } catch (exc) {
+    if (ticket === generation) status.textContent = exc.message;
+  } finally {
+    chimeraBusy = false;
+    $('#chimera-render').disabled = !chimeraAvailable;
+    if ($('#view-chimera').hidden && !chimeraResultURL) status.textContent = '';
+    if (status.textContent === '正在合成…') status.textContent = '合成已取消。';
+  }
+}
+function fillChimera(ipa, reference = null) {
+  resetChimeraResult();
+  $('#chimera-ipa').value = ipa;
+  chimeraReference = reference;
+  $('#chimera-reference').hidden = !reference;
+}
+function bindChimera() {
+  $('#chimera-form').onsubmit = event => { event.preventDefault(); renderChimera(); };
+  $('#chimera-ipa').oninput = () => fillChimera($('#chimera-ipa').value);
+  $('#chimera-voice').onchange = resetChimeraResult;
+  for (const button of $$('[data-chimera-example]')) {
+    button.onclick = () => fillChimera(button.dataset.chimeraExample);
+  }
+  $('#chimera-replay').onclick = () => play(chimeraResultURL, 'Chimera 合成').catch(error);
+  $('#chimera-reference').onclick = () => play('/'+chimeraReference.file, chimeraReference.transcription).catch(error);
+  $('#try-chimera').onclick = () => {
+    const phone = phones.get(selected);
+    const ipa = phone.kind === '辅音' ? 'a'+phone.ipa+'a' : phone.ipa;
+    view('chimera');
+    if (!$('#view-chimera').hidden) fillChimera(ipa, sampleFor(phone.id));
+  };
+  window.addEventListener('pagehide', () => {
+    if (chimeraResultURL) URL.revokeObjectURL(chimeraResultURL);
+  });
+}
 function bind(){
+  bindChimera();
   $('#mode-ipa').onclick=()=>setLearningMode('ipa');$('#mode-mandarin').onclick=()=>setLearningMode('mandarin');
   $('#mandarin-search').oninput=renderMode;$('#mandarin-group').onchange=renderMode;
   $('#mandarin-speak').onclick=()=>speakMandarin().catch(error);
+  $('#mandarin-personal').onclick=()=>play(`/api/mandarin-personal/${lessonId}`,`我的拼音录音 · ${lesson().personal_pinyin}`).catch(error);
   $('#mandarin-note').onclick=()=>{const l=lesson();$('#note').value=[$('#note').value,`普通话：${l.text} ${l.pinyin} [${l.ipa}]`,...l.checks.map(x=>'待确认：'+x)].filter(Boolean).join('\n').slice(0,2000);toast('已加入备注草稿，请点“保存备注”');};
-  $$('nav button[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
+  $$('nav button[data-view]').forEach(button => button.onclick = () => {
+    const name = button.dataset.view;
+    view(name);
+    if (!$('#view-'+name).hidden) history.replaceState(null, '', '#'+(name === 'learn' && lesson() ? 'mandarin' : name));
+  });
+  window.addEventListener('hashchange', openHashView);
   $('#phone-search').oninput=()=>renderTiles();$('#phone-kind-filter').onchange=()=>renderTiles();
   $('#copy-phone').onclick=async()=>{try{const p=phones.get(selected),text=lesson()?.ipa||p.raw||p.ipa;await navigator.clipboard.writeText(text);toast('已复制 '+text);}catch(e){error(e);}};
   $$('.segmented button').forEach(b=>b.onclick=()=>{$$('.segmented button').forEach(x=>x.classList.toggle('selected',x===b));renderTiles(b.dataset.filter);});
@@ -275,25 +488,48 @@ function bind(){
       toast('选段设置已保存，原音频未修改');
     }catch(e){error(e);}
   };
-  const pair=ids=>sequence(ids.map(id=>({url:'/'+sampleFor(id).file,label:'真人参考 ['+id+']'})));
-  $('#compare-ab').onclick=()=>pair(['i','y']).catch(error);$('#compare-ba').onclick=()=>pair(['y','i']).catch(error);
+  $('#compare-pair').replaceChildren(...Object.entries(exerciseCategories).map(([category, label]) => {
+    const section = Object.assign(document.createElement('optgroup'), {label});
+    for (const group of exercises.values()) {
+      if (group.category === category) {
+        section.append(new Option(group.samples.map(id => sampleLabel(samples.get(id))).join(' – '), group.id));
+      }
+    }
+    return section;
+  }));
+  $('#compare-pair').onchange=()=>{stop();renderCompare();};
+  const pair=reverse=>{
+    const {entries}=comparison();
+    return sequence((reverse?entries.reverse():entries).map(sample=>({url:'/'+sample.file,label:sampleLabel(sample)})));
+  };
+  $('#compare-ab').onclick=()=>pair(false).catch(error);$('#compare-ba').onclick=()=>pair(true).catch(error);
   $('#go-record').onclick=()=>view('learn');
-  $('#quiz-play').onclick=async()=>{try{if(!quiz)await newQuestion();await play(quiz.audio,'听辨题目');quizHeard=true;$$('[data-answer]').forEach(b=>b.disabled=false);}catch(e){error(e);}};
-  $('#quiz-next').onclick=()=>newQuestion().catch(error);$$('[data-answer]').forEach(b=>b.onclick=()=>answer(b.dataset.answer).catch(error));
+  $('#quiz-mode').append(...Object.entries(exerciseCategories).map(([value,label])=>new Option(label,value)));
+  $('#quiz-mode').append(...Array.from(exercises.values(), group => new Option(group.title,group.id)));
+  $('#quiz-mode').onchange=()=>newQuestion().catch(error);
+  $('#quiz-play').onclick=()=>playQuestion().catch(error);
+  $('#quiz-next').onclick=()=>newQuestion().catch(error);
   $('#export').onclick=()=>{if(pending)toast('未保存的新录音不在导出包中');const a=document.createElement('a');a.href='/api/export';a.download='ipa-study-backup.zip';a.click();};
   $('#import').onclick=()=>$('#import-file').click();$('#import-file').onchange=async()=>{const f=$('#import-file').files[0];if(!f)return;try{if(f.size>24*1024*1024)throw new Error('恢复包上限 24 MiB');const result=await(await request('/api/import',f,true)).json();state=await json('/api/state');renderRecordings();toast('已合并恢复，新增 '+result.added+' 条录音');}catch(e){error(e);}finally{$('#import-file').value='';}};
   window.addEventListener('pagehide',()=>{stop();if(recorder?.state==='recording')recorder.stop();stream?.getTracks().forEach(t=>t.stop());});
   window.addEventListener('beforeunload',e=>{stop();if(pending||desk.dirty||micOpening||recorder?.state==='recording'){e.preventDefault();e.returnValue='';}});
 }
 async function init(){
-  [catalog,mandarin]=await Promise.all([json('/api/catalog'),json('/mandarin.json')]);token=catalog.token;phones=new Map(catalog.phones.map(p=>[p.id,p]));
-  $('#inventory-summary').textContent=`${catalog.phones.length} 个条目 · ${catalog.samples.length} 段真人参考 · 录音保存在本机`;
+  let groups;
+  [catalog,mandarin,groups]=await Promise.all([json('/api/catalog'),json('/mandarin.json'),json('/exercises.json')]);token=catalog.token;phones=new Map(catalog.phones.map(p=>[p.id,p]));
+  samples=new Map(catalog.samples.map(sample=>[sample.id,sample]));
+  exercises=new Map(groups.map(group=>[group.id,group]));
+  $('#inventory-summary').textContent=`${catalog.phones.length} 个条目 · ${catalog.samples.filter(s=>!s.lessons).length} 段通用 IPA 真人参考 · 录音保存在本机`;
   [state,legacy]=await Promise.all([json('/api/state'),json('/api/phonemes')]);
   desk=new SegmentDesk({context:audioContext,interrupt:stop,canPlay:()=>{if(micOpening||recorder?.state==='recording')throw new Error('请先停止录音，再播放选段');},notify:toast,changed:()=>{},read:async url=>(await request(url)).arrayBuffer(),phone:()=>phones.get(selected)?.ipa||selected});
   try{const pref=JSON.parse(localStorage.getItem('ipa-learning-mode'));if(pref?.mode==='mandarin'){learningMode='mandarin';if(mandarin.lessons.some(x=>x.id===pref.lesson))lessonId=pref.lesson;selected=lesson().phone;}}catch{}
-  bind();renderMode();renderTiles();renderPhone();renderCompare();
+  bind();renderMode();renderTiles();renderStats();renderCompare();
   english=setupEnglish({phonemes:legacy, request:json, play:playEnglish, stop, toast});
-  const hash=location.hash.slice(1);if(['compare','practice','compose'].includes(hash))view(hash);
-  if(hash==='mandarin')setLearningMode('mandarin');
+  openHashView();
+}
+function openHashView() {
+  const name = location.hash.slice(1);
+  if (name === 'mandarin') setLearningMode('mandarin');
+  else view(['chart','compare','practice','compose','chimera'].includes(name) ? name : 'learn');
 }
 init().catch(error);

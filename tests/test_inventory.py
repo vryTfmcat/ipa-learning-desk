@@ -31,14 +31,22 @@ class InventoryChecks(unittest.TestCase):
 
     def test_every_collected_file_has_matching_hash_and_license(self):
         ids={p['id'] for p in self.phones}
+        lessons={row['id']:row for row in json.loads((ROOT/'static/mandarin.json').read_text())['lessons']}
         for s in self.catalog['samples']:
             self.assertIn(s['phone'],ids)
             raw=(ROOT/s['file']).read_bytes()
-            self.assertTrue(raw.startswith(b'OggS'))
+            if s.get('lessons'):
+                self.assertEqual(Path(s['file']).suffix, '.mp3')
+                self.assertTrue(raw.startswith(b'ID3') or (raw[0] == 0xff and raw[1] & 0xe0 == 0xe0))
+                self.assertTrue(s['source'].startswith('https://github.com/hugolpz/audio-cmn/'))
+                for lesson in s['lessons']:
+                    self.assertEqual(lessons[lesson]['phone'],s['phone'])
+            else:
+                self.assertTrue(raw.startswith(b'OggS'))
+                self.assertTrue(s['source'].startswith('https://commons.wikimedia.org/'))
             self.assertEqual(len(raw),s['bytes'])
             self.assertEqual(hashlib.sha256(raw).hexdigest(),s['sha256'])
             if s.get('source_sha1'):self.assertEqual(hashlib.sha1(raw).hexdigest(),s['source_sha1'])
-            self.assertTrue(s['source'].startswith('https://commons.wikimedia.org/'))
             self.assertTrue(s['license'] and s['author'])
 
 

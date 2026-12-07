@@ -31,7 +31,8 @@
       "contrast": "与“鱼”的 [y] 对比，先只改变唇形。",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "衣"
+      "tts_text": "衣",
+      "personal_pinyin": "i"
     },
     {
       "id": "zh-yu",
@@ -67,7 +68,8 @@
       "contrast": "鱼 [y] ↔ 乌 [u]。",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "乌"
+      "tts_text": "乌",
+      "personal_pinyin": "u"
     },
     {
       "id": "zh-a",
@@ -85,7 +87,8 @@
       "contrast": "与“衣”的 [i] 对比开口程度。",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "阿"
+      "tts_text": "阿",
+      "personal_pinyin": "a"
     },
     {
       "id": "zh-e",
@@ -139,7 +142,8 @@
       "contrast": "pā 趴 [pʰ]",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "八"
+      "tts_text": "八",
+      "personal_pinyin": "b"
     },
     {
       "id": "zh-p",
@@ -157,7 +161,8 @@
       "contrast": "bā 八 [p]",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "趴"
+      "tts_text": "趴",
+      "personal_pinyin": "p"
     },
     {
       "id": "zh-m",
@@ -175,7 +180,8 @@
       "contrast": "bā 八：口腔释放与鼻音的区别",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "妈"
+      "tts_text": "妈",
+      "personal_pinyin": "m"
     },
     {
       "id": "zh-f",
@@ -193,7 +199,8 @@
       "contrast": "mā 妈：接触部位和气流不同",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "发"
+      "tts_text": "发",
+      "personal_pinyin": "f"
     },
     {
       "id": "zh-d",
@@ -211,7 +218,8 @@
       "contrast": "tā 他 [tʰ]",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "搭"
+      "tts_text": "搭",
+      "personal_pinyin": "d"
     },
     {
       "id": "zh-t",
@@ -229,7 +237,8 @@
       "contrast": "dā 搭 [t]",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "他"
+      "tts_text": "他",
+      "personal_pinyin": "t"
     },
     {
       "id": "zh-n",
@@ -265,7 +274,8 @@
       "contrast": "ná 拿 [n]",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "拉"
+      "tts_text": "拉",
+      "personal_pinyin": "l"
     },
     {
       "id": "zh-g",
@@ -283,7 +293,8 @@
       "contrast": "kē 科 [kʰ]",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "哥"
+      "tts_text": "哥",
+      "personal_pinyin": "g"
     },
     {
       "id": "zh-k",
@@ -301,7 +312,8 @@
       "contrast": "gē 哥 [k]",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "科"
+      "tts_text": "科",
+      "personal_pinyin": "k"
     },
     {
       "id": "zh-h",
@@ -337,7 +349,8 @@
       "contrast": "qiā 掐 [t͡ɕʰ]",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "家"
+      "tts_text": "家",
+      "personal_pinyin": "j"
     },
     {
       "id": "zh-q",
@@ -373,7 +386,8 @@
       "contrast": "jiā 家：是否有起始阻塞",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "虾"
+      "tts_text": "虾",
+      "personal_pinyin": "x"
     },
     {
       "id": "zh-zh",
@@ -391,7 +405,8 @@
       "contrast": "chā 插；与 zā 匝比较舌尖位置",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "渣"
+      "tts_text": "渣",
+      "personal_pinyin": "zh"
     },
     {
       "id": "zh-ch",
@@ -409,7 +424,8 @@
       "contrast": "zhā 扎：送气区别",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "插"
+      "tts_text": "插",
+      "personal_pinyin": "ch"
     },
     {
       "id": "zh-sh",
@@ -427,7 +443,8 @@
       "contrast": "sā 撒：舌尖前后区别",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "沙"
+      "tts_text": "沙",
+      "personal_pinyin": "sh"
     },
     {
       "id": "zh-r",
@@ -481,7 +498,8 @@
       "contrast": "zā 匝：送气区别",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "擦"
+      "tts_text": "擦",
+      "personal_pinyin": "c"
     },
     {
       "id": "zh-s",
@@ -499,7 +517,8 @@
       "contrast": "shā 沙：舌尖前后区别",
       "source": "lee-zee-2003",
       "scope": "目标音宽式学习标注；不是完整例字转写，也不含声调。",
-      "tts_text": "仨"
+      "tts_text": "仨",
+      "personal_pinyin": "s"
     },
     {
       "id": "zh-tone1",

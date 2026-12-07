@@ -1132,7 +1132,7 @@
         "边擦音"
       ],
       "tip": "在舌与齿龈附近气流沿舌侧通过并产生摩擦。通常不伴随声带振动。与相同部位、不同方式的音对照学习。",
-      "common": false,
+      "common": true,
       "source": "https://www.internationalphoneticassociation.org/IPAcharts/IPA_charts_TI/IPA_charts_TI.html"
     },
     {
@@ -3551,6 +3551,260 @@
       "retrieved": "2026-10-21",
       "changes": "原文件，未裁剪或转码",
       "review": "符号与原文件说明/许可元数据已核对；未经专家实听审定；不自动加入听辨题库"
+    },
+    {
+      "id": "commons-oe-01",
+      "phone": "ipa-00f8",
+      "file": "media/commons-oe-01.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Close-mid_front_rounded_vowel.ogg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/53/Close-mid_front_rounded_vowel.ogg",
+      "author": "Denelson83",
+      "transcription": "[ø]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "862297408",
+      "source_sha1": "6fc5342f0de9e3458d1ee777396c47e5f7d92cba",
+      "sha256": "6f99cbcae61811d5932361e24075c268b06b5d0e580dd0ef2f632a060f2d84d4",
+      "bytes": 13385,
+      "retrieved": "2026-12-01",
+      "changes": "原文件，未裁剪或转码",
+      "review": "来源页标注及原件校验值已核对；未经专家听音审定"
+    },
+    {
+      "id": "commons-lateral-fricative-01",
+      "phone": "ipa-026c",
+      "file": "media/commons-lateral-fricative-01.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Voiceless_alveolar_lateral_fricative.ogg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Voiceless_alveolar_lateral_fricative.ogg",
+      "author": "tFighterPilot",
+      "transcription": "[ɬa aɬa]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "1300744053",
+      "source_sha1": "83553af9fb3a06b60e985c9144e691497cf9c69b",
+      "sha256": "fc0582ddab85e4d3386989fff8cccb0c98a1a1804626a85813725a71c924be71",
+      "bytes": 19047,
+      "retrieved": "2026-12-01",
+      "changes": "原文件，未裁剪或转码",
+      "review": "来源页标注及原件校验值已核对；未经专家听音审定"
+    },
+    {
+      "id": "commons-retroflex-fricative-01",
+      "phone": "ipa-0282",
+      "file": "media/commons-retroflex-fricative-01.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Voiceless_retroflex_sibilant.ogg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Voiceless_retroflex_sibilant.ogg",
+      "author": "Peter Isotalo",
+      "transcription": "[ʂa aʂa]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "1090310040",
+      "source_sha1": "8b775fdd4978f26e7432967796470ab5d18867ed",
+      "sha256": "5a9ab67888b10ead50adaf42731b66f661a86feb271b04482a69e22e0e96e603",
+      "bytes": 123097,
+      "retrieved": "2026-12-01",
+      "changes": "原文件，未裁剪或转码",
+      "review": "来源页标注及原件校验值已核对；未经专家听音审定"
+    },
+    {
+      "id": "wang-ba1",
+      "phone": "p",
+      "lessons": [
+        "zh-b"
+      ],
+      "file": "media/cmn-ba1.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ba1.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ba1.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "八 bā [pɑ˥]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "7130b5cadc1c890e3795fb877749ba3eedaa54efca989ce6c857637fb2378637",
+      "bytes": 8796,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-pa1",
+      "phone": "ipa-0070-02b0",
+      "lessons": [
+        "zh-p"
+      ],
+      "file": "media/cmn-pa1.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-pa1.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-pa1.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "趴 pā [pʰɑ˥]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "021c2544b6e86cd8fd90573cf729afbac63dedf76a9f022369f31b97608ee6e9",
+      "bytes": 8412,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-da1",
+      "phone": "ipa-0074",
+      "lessons": [
+        "zh-d"
+      ],
+      "file": "media/cmn-da1.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-da1.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-da1.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "搭 dā [tɑ˥]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "aa93315239346fa7674294cd3066a673a0f4aec640bf8fab6c83e55f06c42533",
+      "bytes": 8796,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-ta1",
+      "phone": "ipa-0074-02b0",
+      "lessons": [
+        "zh-t"
+      ],
+      "file": "media/cmn-ta1.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ta1.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ta1.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "他 tā [tʰɑ˥]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "e6f740824be02eb03a35ff08ff4973fd3c4ac1cb38ae9511d3566564e9791aab",
+      "bytes": 8412,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-ge1",
+      "phone": "ipa-006b",
+      "lessons": [
+        "zh-g"
+      ],
+      "file": "media/cmn-ge1.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ge1.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ge1.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "哥 gē [kɤ˥]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "1ac5408f6f9cf20447153c50688469a418154f96be75ff6c613c06a847f1e462",
+      "bytes": 8796,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-ke1",
+      "phone": "ipa-006b-02b0",
+      "lessons": [
+        "zh-k"
+      ],
+      "file": "media/cmn-ke1.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ke1.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ke1.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "科 kē [kʰɤ˥]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "046f31a71f5605acc96f80ec050acae0dabf188a4869238d605aef19057ed4b0",
+      "bytes": 9564,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-ma1",
+      "phone": "a",
+      "lessons": [
+        "zh-tone1"
+      ],
+      "file": "media/cmn-ma1.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ma1.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ma1.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "妈 mā [ma˥]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "6a3194446f891fceb224d2a2497c284203566a2859cc7e0ac2fe4060be69ec3f",
+      "bytes": 9180,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-ma2",
+      "phone": "a",
+      "lessons": [
+        "zh-tone2"
+      ],
+      "file": "media/cmn-ma2.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ma2.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ma2.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "麻 má [ma˧˥]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "d5a70e8c3970a93af83d63c64848e387f00f73f0a99f6390fc4b3ed27ee1ad22",
+      "bytes": 8796,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-ma3",
+      "phone": "a",
+      "lessons": [
+        "zh-tone3"
+      ],
+      "file": "media/cmn-ma3.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ma3.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ma3.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "马 mǎ [ma˨˩˦]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "43facf87d5b0c09c132f80dc2ed44f7dfc8821588594a318f962c01f02b65fc9",
+      "bytes": 12060,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
+    },
+    {
+      "id": "wang-ma4",
+      "phone": "a",
+      "lessons": [
+        "zh-tone4"
+      ],
+      "file": "media/cmn-ma4.mp3",
+      "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ma4.mp3",
+      "original": "https://raw.githubusercontent.com/hugolpz/audio-cmn/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ma4.mp3",
+      "author": "Chen Wang 王琛（录音）；Wang Chen、Hugo Lopez、Nicolas Vion（素材集）",
+      "transcription": "骂 mà [ma˥˩]",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "revision": "f759a0f18f27690742957619e1248ed91e9b3f2c",
+      "sha256": "f5bcdc8c05cd3db9b002b51a2455777e1ae73234650e2e478bd36ce0f99be29b",
+      "bytes": 8412,
+      "retrieved": "2026-12-01",
+      "changes": "上游 MP3 原样收录",
+      "review": "录音内嵌拼音、说话人和许可已核对；例字对应同音节，IPA 为课程宽式转写"
     }
   ],
   "inventory": {

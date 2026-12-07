@@ -16,8 +16,9 @@ import uuid
 import zipfile
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, unquote
+from urllib.parse import parse_qs, quote, urlparse, unquote
 
+import chimera_speech
 import english_speech
 
 ROOT = Path(__file__).resolve().parent
@@ -26,6 +27,11 @@ MAX_AUDIO = 12 * 1024 * 1024
 TYPES = {'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/wav': 'wav'}
 LOCK = threading.RLock()
 MANDARIN_LESSONS = {x['id']: x for x in json.loads((ROOT / 'static/mandarin.json').read_text(encoding='utf-8'))['lessons']}
+
+EXERCISES = {
+    group['id']: group
+    for group in json.loads((ROOT / 'static/exercises.json').read_text(encoding='utf-8'))
+}
 
 
 def clean_lesson(lesson_id, phone):
@@ -170,11 +176,22 @@ class Store:
             # Keep only well-shaped attempts; answers are never recalculated as speech scores.
             attempts = []
             for a in state['attempts']:
-                if not isinstance(a, dict) or a.get('sample') not in samples or a.get('choice') not in phones:
+                if not isinstance(a, dict) or a.get('sample') not in samples:
                     raise ValueError('练习记录无效')
-                attempts.append({'id': str(uuid.UUID(a['id'])), 'sample': a['sample'], 'choice': a['choice'],
-                                 'correct': a['choice'] == samples[a['sample']]['phone'],
-                                 'created': str(a.get('created', now()))[:50], 'kind': 'i-y-choice'})
+                sid, choice = a['sample'], a.get('choice')
+                attempt = {'id': str(uuid.UUID(a['id'])), 'sample': sid, 'choice': choice,
+                           'created': str(a.get('created', now()))[:50]}
+                if a.get('kind') == 'sample-choice':
+                    group_id = a.get('group')
+                    group = EXERCISES.get(group_id) if isinstance(group_id, str) else None
+                    if not group or sid not in group['samples'] or choice not in group['samples']:
+                        raise ValueError('练习记录无效')
+                    attempt.update(kind='sample-choice', group=group['id'], correct=choice == sid)
+                else:
+                    if choice not in phones:
+                        raise ValueError('练习记录无效')
+                    attempt.update(kind='i-y-choice', correct=choice == samples[sid]['phone'])
+                attempts.append(attempt)
         with LOCK:
             current = self.read()
             ids = {x['id'] for x in current['recordings']}
@@ -202,9 +219,19 @@ class App(ThreadingHTTPServer):
         self.catalog = json.loads((ROOT / 'data/catalog.json').read_text(encoding='utf-8'))
         self.phones = {x['id']: x for x in self.catalog['phones']}
         self.samples = {x['id']: x for x in self.catalog['samples']}
+        self.personal_examples = {}
+        for lesson, row in MANDARIN_LESSONS.items():
+            pinyin = row.get('personal_pinyin')
+            if pinyin:
+                file = self.store.path / 'mandarin-personal' / f'{pinyin}.wav'
+                if file.is_file():
+                    self.personal_examples[lesson] = file
         self.questions = {}
+        self.quiz_decks = {}
+        self.quiz_previous = {}
         self.speech = None
         self.engine = english_speech
+        self.chimera_binary = chimera_speech.find_binary(ROOT)
         super().__init__(('127.0.0.1', port), Handler)
 
 
@@ -212,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
-    def send(self, data, mime='application/json; charset=utf-8', status=200, attachment=None):
+    def send(self, data, mime='application/json; charset=utf-8', status=200, attachment=None, headers=None):
         if not isinstance(data, bytes):
             data = json.dumps(data, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
@@ -223,6 +250,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'")
         if attachment:
             self.send_header('Content-Disposition', 'attachment; filename="' + attachment + '"')
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(data)
 
@@ -232,32 +261,64 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.host_ok():
             return self.send({'error': '请从本机 127.0.0.1 地址访问'}, status=403)
-        path = unquote(urlparse(self.path).path)
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
         app = self.server
         if path == '/api/catalog':
-            return self.send({**app.catalog, 'token': app.token})
+            return self.send({**app.catalog, 'token': app.token, 'personalLessons': list(app.personal_examples)})
         if path == '/api/state':
             with LOCK:
                 return self.send(app.store.read())
         if path == '/api/health':
             return self.send({'ok': True, 'features': ['segments-v1', 'mandarin-v1', 'english-typing-v1'], 'engine': app.engine is not None, 'engine_error': None})
+        if path == '/api/chimera/status':
+            return self.send({'available': app.chimera_binary is not None})
         if path == '/api/phonemes':
             return self.send(app.engine.load_phonemes()[0] if app.engine else [])
         if path == '/api/export':
             return self.send(app.store.export(), 'application/zip', attachment='ipa-study-backup.zip')
         if path == '/api/question':
-            sid = secrets.choice(['commons-i-01', 'commons-y-01'])
+            mode = parse_qs(parsed.query).get('mode', ['legacy'])[0]
             qid = str(uuid.uuid4())
+            result = {'id': qid, 'audio': '/api/question-audio/' + qid}
             with LOCK:
-                if len(app.questions) > 1000:
-                    app.questions.clear()
-                app.questions[qid] = sid
-            return self.send({'id': qid, 'audio': '/api/question-audio/' + qid})
+                if mode == 'legacy':
+                    sid = secrets.choice(EXERCISES['i-y']['samples'])
+                    group = None
+                else:
+                    groups = [group for group in EXERCISES.values()
+                              if mode in ('all', group['category'], group['id'])]
+                    if not groups:
+                        return self.send({'error': '没有这组听辨题'}, status=400)
+                    deck = app.quiz_decks.get(mode)
+                    if not deck:
+                        deck = [(group['id'], sid) for group in groups for sid in group['samples']]
+                        secrets.SystemRandom().shuffle(deck)
+                        if deck[-1] == app.quiz_previous.get(mode):
+                            deck[-1], deck[0] = deck[0], deck[-1]
+                        app.quiz_decks[mode] = deck
+                    group_id, sid = deck.pop()
+                    app.quiz_previous[mode] = (group_id, sid)
+                    group = EXERCISES[group_id]
+                    options = list(group['samples'])
+                    secrets.SystemRandom().shuffle(options)
+                    result.update(group=group_id, options=options)
+                if len(app.questions) >= 1000:
+                    app.questions.pop(next(iter(app.questions)))
+                app.questions[qid] = (sid, group)
+            return self.send(result)
         if path.startswith('/api/question-audio/'):
-            sid = app.questions.get(path.rsplit('/', 1)[-1])
-            if not sid:
+            question = app.questions.get(path.rsplit('/', 1)[-1])
+            if not question:
                 return self.send({'error': '题目已失效，请换一题'}, status=404)
-            return self.send((ROOT / app.samples[sid]['file']).read_bytes(), 'audio/ogg')
+            sid, _ = question
+            file = ROOT / app.samples[sid]['file']
+            return self.send(file.read_bytes(), mimetypes.guess_type(file)[0] or 'application/octet-stream')
+        if path.startswith('/api/mandarin-personal/'):
+            example = app.personal_examples.get(path.rsplit('/', 1)[-1])
+            if example is None or not example.is_file():
+                return self.send({'error': '本机没有这条拼音录音'}, status=404)
+            return self.send(example.read_bytes(), 'audio/wav')
         if path.startswith('/recordings/'):
             name = path.rsplit('/', 1)[-1]
             with LOCK:
@@ -314,6 +375,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(app.store.recording(body, app.phones, app.samples))
             if path == '/api/segments':
                 return self.send(app.store.segments(body.get('id'), body.get('segments')))
+            if path == '/api/chimera/speech':
+                wav, warnings, marks = chimera_speech.render(app.chimera_binary, body.get('ipa'), body.get('voice'))
+                return self.send(wav, 'audio/wav', headers={
+                    'X-Chimera-Warnings': quote(warnings, safe=''),
+                    'X-Chimera-Marks': quote(marks, safe=''),
+                })
             if path == '/api/mandarin-speech':
                 lesson_id = body.get('lesson')
                 if not isinstance(lesson_id, str) or lesson_id not in MANDARIN_LESSONS:
@@ -346,17 +413,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send({'ok': True})
             if path == '/api/answer':
                 choice = body.get('choice')
-                if choice not in ('i', 'y'):
-                    raise ValueError('答案必须为 i 或 y')
+                qid = body.get('id')
+                if not isinstance(qid, str):
+                    raise ValueError('题目 ID 无效')
                 with LOCK:
-                    sid = app.questions.pop(body.get('id'), None)
-                    if not sid:
+                    question = app.questions.get(qid)
+                    if not question:
                         raise ValueError('此题已提交或已失效')
-                    item = {'id': str(uuid.uuid4()), 'sample': sid, 'choice': choice, 'kind': 'i-y-choice',
-                            'correct': choice == app.samples[sid]['phone'], 'created': now()}
+                    sid, group = question
+                    allowed = group['samples'] if group else ('i', 'y')
+                    if choice not in allowed:
+                        raise ValueError('请选择本题的一个选项')
+                    item = {'id': str(uuid.uuid4()), 'sample': sid, 'choice': choice, 'created': now()}
+                    if group:
+                        item.update(kind='sample-choice', group=group['id'], correct=choice == sid)
+                    else:
+                        item.update(kind='i-y-choice', correct=choice == app.samples[sid]['phone'])
                     state = app.store.read()
                     state['attempts'].append(item)
                     write_json(app.store.file, state)
+                    app.questions.pop(qid)
                 return self.send(item)
             if path in ('/api/english/analyze', '/api/english/speech'):
                 return self.english_request(path, body)
@@ -372,6 +448,8 @@ class Handler(BaseHTTPRequestHandler):
                     wav = app.speech.synthesize('phonemes', ids, 145)
                 return self.send(wav, 'audio/wav')
             return self.send({'error': '接口不存在'}, status=404)
+        except chimera_speech.ChimeraError as exc:
+            self.send({'error': str(exc)}, status=exc.status)
         except (ValueError, KeyError, TypeError, zipfile.BadZipFile) as exc:
             self.send({'error': str(exc)}, status=400)
         except Exception as exc:
