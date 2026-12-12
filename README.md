@@ -110,8 +110,8 @@ python launch.py
 
 ## GitHub Pages 网页版
 
-[打开个人 Unicode 音素机](https://vrytfmcat.github.io/ipa-learning-desk-web/) · [公开发布仓库](https://github.com/vryTfmcat/ipa-learning-desk-web)
+[打开个人 Unicode 音素机](https://vrytfmcat.github.io/ipa-learning-desk/) · [直接练元音听辨](https://vrytfmcat.github.io/ipa-learning-desk/#vowel-listening)
 
 网页版在浏览器内处理录音和合成。录音、备注和听辨记录存于当前浏览器，可导出 ZIP 备份。英语发声使用 Chimera 和 CMUdict，普通话合成例字使用浏览器可用的本机普通话音色。
 
-在项目根目录运行 `python3 tools/build_pages.py <全新的发布目录>` 生成站点文件。将生成的文件同步到公开发布仓库的 `main` 根目录，提交后由 GitHub Pages 构建。构建只复制网页资源、目录数据和目录引用的授权示范音频。
+在项目根目录运行 `python3 tools/build_pages.py <全新的发布目录>` 生成站点文件。本仓库的 `main` 更新后，GitHub Actions 会执行同一构建并发布到 GitHub Pages。构建只复制网页资源、目录数据和目录引用的授权示范音频。
