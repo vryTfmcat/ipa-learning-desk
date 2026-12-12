@@ -1,0 +1,25 @@
+.sound-views, .sound-explainer { max-width: 920px; }
+.sound-views { --sound-accent:#17634f; }
+.sound-views h2, .sound-explainer h2 { margin-top: 0; }
+.sound-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.sound-controls label { display: grid; gap: 4px; max-width: 100%; }
+.sound-controls select { max-width: 100%; }
+#sound-plot { display: block; width: 100%; height: 285px; }
+#sound-status { overflow-wrap: anywhere; }
+#sound-caption { margin-top: 4px; }
+.sound-cursor { display: grid; gap: 4px; }
+#sound-cursor { width: 100%; accent-color: var(--sound-accent); }
+#sound-time { margin-left: 8px; font-variant-numeric: tabular-nums; }
+#sound-values { min-height: 1.65em; font-variant-numeric: tabular-nums; }
+.sound-explainer { margin-top: 18px; }
+.sound-explainer dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 13px; }
+.sound-explainer dt { font-weight: 600; }
+.sound-explainer dd { margin: 0; }
+@media (max-width: 650px) {
+  #sound-plot { height: 230px; }
+}

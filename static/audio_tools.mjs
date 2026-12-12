@@ -36,23 +36,25 @@ export function fftRadix2(real,imag){
   }
 }
 
-export function spectrogram(channels,sampleRate,{frameCount,fftSize=2048}={}){
+export function spectrogram(channels,sampleRate,{frameCount,fftSize=2048,windowSize=fftSize}={}){
   const length=channels[0]?.length??0,duration=length/sampleRate;
   if(!Number.isFinite(sampleRate)||sampleRate<=0||!channels.length||channels.some(channel=>channel.length!==length))throw new RangeError('Invalid audio channels or sample rate');
   if(!Number.isSafeInteger(fftSize)||fftSize<4||(fftSize&(fftSize-1)))throw new RangeError('Invalid FFT size');
+  if(!Number.isSafeInteger(windowSize)||windowSize<4||windowSize>fftSize)throw new RangeError('Invalid audio window size');
   frameCount??=Math.max(1,Math.ceil(length/(fftSize/4)));
   if(!Number.isSafeInteger(frameCount)||frameCount<1)throw new RangeError('Invalid spectrogram frame count');
   const maxFreq=Math.min(8000,sampleRate/2),binHz=sampleRate/fftSize;
   const binCount=Math.floor(maxFreq/binHz)+1,frames=[];
-  const window=Float64Array.from({length:fftSize},(_,index)=>0.5-0.5*Math.cos(2*Math.PI*index/fftSize));
+  const window=Float64Array.from({length:windowSize},(_,index)=>0.5-0.5*Math.cos(2*Math.PI*index/windowSize));
   const real=new Float64Array(fftSize),imag=new Float64Array(fftSize),power=new Float64Array(binCount);
-  const scale=2/fftSize,half=fftSize/2;
+  const scale=2/windowSize,half=fftSize/2;
   for(let frame=0;frame<frameCount&&length;frame++){
-    const time=(frame+0.5)*duration/frameCount,offset=Math.round(time*sampleRate)-half;
+    const time=(frame+0.5)*duration/frameCount,offset=Math.round(time*sampleRate)-Math.floor(windowSize/2);
     power.fill(0);
     for(const channel of channels){
       imag.fill(0);
-      for(let index=0;index<fftSize;index++)real[index]=(channel[offset+index]??0)*window[index];
+      real.fill(0);
+      for(let index=0;index<windowSize;index++)real[index]=(channel[offset+index]??0)*window[index];
       fftRadix2(real,imag);
       for(let bin=0;bin<binCount;bin++){
         const gain=bin===0||bin===half?scale:2*scale;

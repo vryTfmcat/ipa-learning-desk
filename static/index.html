@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>个人 Unicode 音素机</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./inventory.css"><link rel="stylesheet" href="./segments.css"><link rel="stylesheet" href="./mandarin.css"><link rel="stylesheet" href="./english/style.css"><link rel="stylesheet" href="./ipa-chart.css"><script type="module" src="./app.js"></script></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>个人 Unicode 音素机</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./inventory.css"><link rel="stylesheet" href="./segments.css"><link rel="stylesheet" href="./mandarin.css"><link rel="stylesheet" href="./english/style.css"><link rel="stylesheet" href="./ipa-chart.css"><link rel="stylesheet" href="./sound-views.css"><script type="module" src="./app.js"></script></head>
 <body>
 <aside class="sidebar">
   <a class="brand" href="#learn"><span class="brandmark">ə</span><span>个人 Unicode 音素机<small>IPA 学习与声音练习</small></span></a>
@@ -11,6 +11,7 @@
     <button data-view="compare"><span>⇄</span> 差异对照 <b>02</b></button>
     <button data-view="practice"><span>◉</span> 听辨练习 <b>03</b></button>
     <button data-view="vowel-listening"><span>◉</span> 元音听辨</button>
+    <button data-view="sound-views"><span>▤</span> 录音三视图</button>
     <button data-view="chimera"><span>≈</span> Chimera 合成</button>
     <button data-view="compose"><span>⌘</span> 英语发声 <b>04</b></button>
   </nav>
@@ -36,7 +37,7 @@
       <div class="listening-stack">
         <div class="card segment-display"><div class="segment-display-bar"><h2>音频视图</h2><div class="segmented" role="group" aria-label="示范与本人音频视图" aria-describedby="segment-view-note"><button type="button" class="selected" data-segment-view="waveform" aria-pressed="true" aria-controls="reference-wave record-wave">波形</button><button type="button" data-segment-view="spectrogram" aria-pressed="false" aria-controls="reference-wave record-wave">声谱图</button></div></div><p id="segment-view-note" class="muted">声谱图纵轴为频率（kHz），仅供声学观察，不用于发音评分。</p></div>
         <article class="card sample-card"><div class="card-heading"><h2><span class="number">01</span> 参考示范</h2><span id="sample-badge" class="pill"></span></div><p id="sample-description"></p><canvas id="reference-wave" height="72" aria-label="参考声音波形"></canvas><div class="controls"><button id="play-reference" class="primary">▶ 听示范</button><button id="loop-reference" aria-pressed="false">↻ 循环</button><button id="play-synth" class="quiet">机械合成</button><button id="try-chimera" type="button">用 Chimera 试音</button></div><details><summary>来源、许可与核对状态</summary><div id="source-detail" class="source-detail"></div></details></article>
-        <article class="card recording-card"><div class="card-heading"><h2><span class="number">02</span> 我的录音</h2><span id="record-status" class="pill">等待录音</span></div><p class="muted">听完后模仿，再与参考交替回听。每次录音单独保留。</p><canvas id="record-wave" height="72" aria-label="本人录音波形"></canvas><p id="record-wave-info" class="muted" role="status">停止录音后显示整段波形。</p><div class="controls"><button id="record" class="record-button">● 开始录音</button><button id="play-recording" disabled>▶ 听自己</button><button id="play-ab" disabled>⇄ 示范 → 自己</button></div><div id="unsaved" hidden class="unsaved"><span>新录音尚未保存</span><button id="save-recording" class="primary">保存这次录音</button></div><label class="field-label" for="record-select">已保存的练习</label><select id="record-select"><option value="">还没有录音</option></select><label class="field-label" for="note">我的观察 / 待确认</label><textarea id="note" rows="2" maxlength="2000" placeholder="例如：唇形能保持，听起来还不太确定。"></textarea><button id="save-note" class="quiet" disabled>保存备注</button></article>
+        <article class="card recording-card"><div class="card-heading"><h2><span class="number">02</span> 我的录音</h2><span id="record-status" class="pill">等待录音</span></div><p class="muted">听完后模仿，再与参考交替回听。每次录音单独保留。</p><canvas id="record-wave" height="72" aria-label="本人录音波形"></canvas><p id="record-wave-info" class="muted" role="status">停止录音后显示整段波形。</p><div class="controls"><button id="record" class="record-button">● 开始录音</button><button id="play-recording" disabled>▶ 听自己</button><button id="open-recording-views" type="button" disabled>查看三视图</button><button id="play-ab" disabled>⇄ 示范 → 自己</button></div><div id="unsaved" hidden class="unsaved"><span>新录音尚未保存</span><button id="save-recording" class="primary">保存这次录音</button></div><label class="field-label" for="record-select">已保存的练习</label><select id="record-select"><option value="">还没有录音</option></select><label class="field-label" for="note">我的观察 / 待确认</label><textarea id="note" rows="2" maxlength="2000" placeholder="例如：唇形能保持，听起来还不太确定。"></textarea><button id="save-note" class="quiet" disabled>保存备注</button></article>
       </div>
     </div>
   </section>
@@ -91,6 +92,48 @@
     <p class="ipa-chart-note">分类与布局据国际语音学会 <a href="https://www.internationalphoneticassociation.org/content/ipa-chart-archive" target="_blank" rel="noreferrer">2018／2020 IPA 表</a>改编，图表采用 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。声调示意以音高走势呈现。</p>
   </section>
   <section id="view-compare" class="view" hidden><div class="intro-banner"><span class="eyebrow">LISTEN SIDE BY SIDE</span><h2>两段连着听，留意发音差别。</h2><label>对照组 <select id="compare-pair"></select></label><p id="compare-description"></p></div><div class="compare-grid" id="compare-grid"></div><div class="card compare-footer"><div><h3>让两种声音连续出现</h3><p class="muted">录音的说话人和语境见各自的标注。</p></div><button id="compare-ab" class="primary">▶ [i] → [y]</button><button id="compare-ba">▶ [y] → [i]</button><button id="go-record">去录音模仿 →</button></div></section>
+  <section id="view-sound-views" class="view" hidden>
+    <article class="card sound-views">
+      <h2>同一段录音的三种看法</h2>
+      <div class="sound-controls">
+        <label for="sound-source">录音
+          <select id="sound-source">
+            <option value="yi">一 yī · [i]</option>
+            <option value="yu">鱼 yú · [y]</option>
+          </select>
+        </label>
+        <label for="sound-view">视图
+          <select id="sound-view">
+            <option value="spectrogram">声谱图</option>
+            <option value="spectrum">频谱</option>
+            <option value="waveform">波形</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="sound-play" disabled>▶ 播放当前窗口</button>
+        <button type="button" id="sound-import">导入自己的录音</button>
+        <input type="file" id="sound-file" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac" hidden>
+      </div>
+      <p id="sound-status" role="status">正在读取录音…</p>
+      <canvas id="sound-plot" role="img" aria-label="录音分析图"></canvas>
+      <p class="muted" id="sound-caption"></p>
+      <label class="sound-cursor" for="sound-cursor">
+        <span>时间游标 <output id="sound-time"></output></span>
+        <input type="range" id="sound-cursor" min="0" max="1" step=".001" disabled>
+      </label>
+      <p id="sound-values" aria-live="polite"></p>
+      <a id="sound-credit" target="_blank" rel="noreferrer" hidden>示范录音来源 · Shtooka</a>
+    </article>
+    <article class="card sound-explainer">
+      <h2>怎么用它比较发音</h2>
+      <dl>
+        <dt>波形</dt><dd>先找声音的起止和有持续能量的片段。</dd>
+        <dt>频谱</dt><dd>把游标放到元音中间，看这一小段哪几个频段较强。</dd>
+        <dt>声谱图</dt><dd>看这些频段怎么随时间移动。比较双元音要关注整段变化。</dd>
+      </dl>
+      <p>F0 反映声带周期，主要对应音高。F1、F2 是声道共振峰。比较「一」[i] 和「鱼」[y] 时，可先留意 F2 的变化方向。换成自己的录音，尽量在同一个人的相近发音语境下比较多次。</p>
+      <p class="muted">曲线单位 dBFS 表示相对数字满刻度的强度。F0、F1、F2 是游标附近的估计，只供观察。导入音频在浏览器内分析。较长录音每次显示约 3 秒，移动时间游标可查看其他片段。</p>
+    </article>
+  </section>
   <section id="view-vowel-listening" class="view" hidden>
     <article class="card ipa-chart-section vowel-listen">
       <div class="vowel-listen-tabs" role="group" aria-label="练习方式">

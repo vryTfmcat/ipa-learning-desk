@@ -1,4 +1,5 @@
 import {setupVowelListening} from './vowel-listening.mjs';
+import {setupSoundViews} from './sound-views.mjs';
 import {setupIPAChart} from './ipa-chart.mjs';
 import {SegmentDesk} from './segments.js';
 import {setupEnglish} from './english/typing.mjs';
@@ -13,7 +14,7 @@ let catalog, state, phones, legacy = [], selected = 'i', token, currentSample, s
 let recorder = null, stream = null, pending = null, selectedRecording = null, recordingTarget = null;
 let context, playing = null, generation = 0, quiz = null, quizHeard = false, english;
 let quizBusy = false;
-let chartSetup, vowelListeningSetup;
+let chartSetup, vowelListeningSetup, soundViews;
 let chimeraAvailable = null, chimeraBusy = false, chimeraResultURL = null, chimeraReference = null;
 let pendingURL = null, toastTimer, recordingTimer, desk, micOpening = false;
 let mandarin, learningMode='ipa', lessonId='zh-i', ipaSelected='i';
@@ -70,11 +71,15 @@ function view(name, listeningMode = 'quiz') {
   if(micOpening||recorder?.state==='recording'){toast('请先停止当前录音');return;}
   $$('.view').forEach(x=>x.hidden = x.id !== 'view-'+name);
   $$('nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view === name));
-  const labels = {learn:['从一个声音开始','看音标，听示范，录下自己的发音。'],chart:['互动国际音标表','点击音标试听，或查看写法与说明。'],compare:['听见细微的差别','从一组对比，理解一个发音特征。'],practice:['把声音认出来','先听，再选择，最后揭晓。'],'vowel-listening':['元音听辨','听真人录音，在舌位图或韵母选项里选答案。'],compose:['英语发声','拼写、查询美式 IPA，或直接用音素合成。'],chimera:['Chimera 合成','用模拟声道合成 IPA，试听后可导出 WAV。']};
+  const labels = {learn:['从一个声音开始','看音标，听示范，录下自己的发音。'],chart:['互动国际音标表','点击音标试听，或查看写法与说明。'],compare:['听见细微的差别','从一组对比，理解一个发音特征。'],practice:['把声音认出来','先听，再选择，最后揭晓。'],'sound-views':['录音三视图','把同一段录音的时间、频率和频率变化放在一起看。'],'vowel-listening':['元音听辨','听真人录音，在舌位图或韵母选项里选答案。'],compose:['英语发声','拼写、查询美式 IPA，或直接用音素合成。'],chimera:['Chimera 合成','用模拟声道合成 IPA，试听后可导出 WAV。']};
   $('#page-title').textContent=labels[name][0]; $('#page-subtitle').textContent=labels[name][1];
   if(name==='compose') english?.focus();
   if(name==='chimera') refreshChimeraStatus();
   if(name==='chart') openIPAChart();
+  if(name==='sound-views') {
+    soundViews ??= setupSoundViews($('#view-sound-views'),{audioContext,play,stop});
+    soundViews.draw();
+  }
   if(name==='vowel-listening') {
     vowelListeningSetup ??= Promise.all([json('/ipa-chart.json'), json('/vowel-listening/banks.json')])
       .then(([chart, banks]) => setupVowelListening($('#view-vowel-listening'), chart, banks, {
@@ -157,6 +162,7 @@ function renderRecordings() {
   $('#mandarin-note').disabled=!selectedRecording||!!pending;
   $('#record-status').textContent=pending?'新录音未保存':selectedRecording?'已保存 '+list.length+' 次':'等待录音';
   $('#play-recording').disabled=!pending&&!selectedRecording;
+  $('#open-recording-views').disabled=!pending&&!selectedRecording;
   $('#play-ab').disabled=(!pending&&!selectedRecording)||!currentSample;
   desk.restore(pending?'pending':selectedRecording?.id||(lesson()?'lesson:'+lessonId:'phone:'+selected),pending?.segments||selectedRecording?.segments);
   const target=selected, rid=selectedRecording?.id, draft=pending;
@@ -515,6 +521,15 @@ function bind(){
   $('#play-synth').onclick=()=>synth([phones.get(selected).legacy]).catch(error);
   $('#record').onclick=async()=>{const b=$('#record');b.disabled=true;try{await toggleRecord();}catch(e){error(e);}finally{b.disabled=false;}};$('#save-recording').onclick=()=>saveRecording().catch(error);
   $('#play-recording').onclick=()=>play(recordURL(),'我的录音').catch(error);
+  $('#open-recording-views').onclick=()=>{
+    const source=recordURL();
+    if(!source)return;
+    view('sound-views');
+    if($('#view-sound-views').hidden)return;
+    history.replaceState(null,'','#sound-views');
+    soundViews.openAudio(siteURL(source),'我的录音');
+  };
+  $('#sound-import').onclick=()=>$('#sound-file').click();
   $('#play-ab').onclick=()=>sequence([{url:'/'+currentSample.file,label:'真人示范'},{url:recordURL(),label:'我的录音'}]).catch(error);
   $('#record-select').onchange=()=>{if(micOpening||recorder?.state==='recording'||pending){toast('请先停止并保存新录音再切换历史录音');$('#record-select').value=selectedRecording?.id||'';return;}stop();selectedRecording=state.recordings.find(r=>r.id===$('#record-select').value);renderRecordings();};
   $('#save-note').onclick=async()=>{try{await json('/api/note',{id:selectedRecording.id,note:$('#note').value});selectedRecording.note=$('#note').value;renderRecordings();toast('备注已保存');}catch(e){error(e);}};
@@ -600,6 +615,6 @@ function openHashView() {
   const name = location.hash.slice(1);
   if (name === 'mandarin') setLearningMode('mandarin');
   else if (name === 'vowel-examples') view('vowel-listening', 'study');
-  else view(['chart','compare','practice','vowel-listening','compose','chimera'].includes(name) ? name : 'learn');
+  else view(['chart','compare','practice','vowel-listening','sound-views','compose','chimera'].includes(name) ? name : 'learn');
 }
 init().catch(error);
