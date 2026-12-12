@@ -148,10 +148,15 @@
         <p class="muted" id="vowel-listen-note"></p>
         <div class="vowel-listen-actions">
           <button type="button" id="vowel-listen-play" disabled>播放题目</button>
-          <button type="button" id="vowel-listen-next" disabled>下一题</button>
           <span id="vowel-listen-progress" aria-live="polite"></span>
         </div>
-        <p id="vowel-listen-answer" aria-live="polite">正在加载题库…</p>
+        <div class="vowel-listen-feedback" id="vowel-listen-feedback">
+          <div class="vowel-listen-feedback-copy" role="status">
+            <strong id="vowel-listen-verdict" hidden><span id="vowel-listen-verdict-icon" aria-hidden="true"></span><span id="vowel-listen-verdict-text"></span></strong>
+            <p id="vowel-listen-answer">正在加载题库…</p>
+          </div>
+          <button type="button" id="vowel-listen-next" disabled>下一题 <span aria-hidden="true">→</span></button>
+        </div>
         <div class="vowel-listen-answer-actions">
           <div id="vowel-listen-reference" hidden>
             <button type="button" id="vowel-listen-isolated">单独听元音示例</button>

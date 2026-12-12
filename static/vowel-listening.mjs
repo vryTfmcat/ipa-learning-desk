@@ -18,6 +18,10 @@ export function setupVowelListening(root, chart, data, {play, stop, onModeChange
   const playButton = get('play');
   const nextButton = get('next');
   const answer = get('answer');
+  const feedback = get('feedback');
+  const verdict = get('verdict');
+  const verdictIcon = get('verdict-icon');
+  const verdictText = get('verdict-text');
   const progress = get('progress');
   const groups = get('groups');
   const reference = get('reference');
@@ -66,8 +70,13 @@ export function setupVowelListening(root, chart, data, {play, stop, onModeChange
     if (match) correct++;
     showProgress();
     for (const [value, button] of buttons) {
-      if (value === question.key) button.dataset.answer = 'correct';
-      if (!match && value === key) button.dataset.answer = 'incorrect';
+      if (value === question.key) {
+        button.dataset.answer = 'correct';
+        button.setAttribute('aria-label', choices.get(value).label + '，正确答案');
+      } else if (!match && value === key) {
+        button.dataset.answer = 'incorrect';
+        button.setAttribute('aria-label', choices.get(value).label + '，你的选择，答错');
+      }
       button.disabled = true;
     }
     const source = document.createElement('a');
@@ -76,8 +85,12 @@ export function setupVowelListening(root, chart, data, {play, stop, onModeChange
     source.rel = 'noreferrer';
     source.textContent = '录音来源';
     source.title = question.clip.credit;
+    feedback.dataset.result = match ? 'correct' : 'incorrect';
+    verdictIcon.textContent = match ? '✓' : '×';
+    verdictText.textContent = match ? '答对了' : '答错了';
+    verdict.hidden = false;
     answer.replaceChildren(
-      document.createTextNode(`${match ? '答对了' : `你选了 ${choices.get(key).label}`}。答案是 ${question.label} · ${question.clip.hint}（${question.language}）。 `),
+      document.createTextNode(`${match ? '' : `你选了 ${choices.get(key).label}。 `}答案是 ${question.label} · ${question.clip.hint}（${question.language}）。 `),
       source
     );
     const samples = question.isolated ?? [];
@@ -89,6 +102,8 @@ export function setupVowelListening(root, chart, data, {play, stop, onModeChange
     }
     nextButton.disabled = false;
     studyAnswer.hidden = false;
+    nextButton.focus({preventScroll: true});
+    feedback.scrollIntoView({block: 'nearest'});
   }
 
   function next() {
@@ -102,10 +117,13 @@ export function setupVowelListening(root, chart, data, {play, stop, onModeChange
     question = choice.variants[Math.floor(Math.random() * choice.variants.length)];
     lastKey = key;
     heard = answered = playing = false;
-    for (const button of buttons.values()) {
+    for (const [option, button] of buttons) {
       delete button.dataset.answer;
+      button.setAttribute('aria-label', '选择 ' + choices.get(option).label);
       button.disabled = true;
     }
+    delete feedback.dataset.result;
+    verdict.hidden = true;
     playButton.disabled = false;
     playButton.textContent = '播放题目';
     nextButton.disabled = true;
