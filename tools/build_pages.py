@@ -25,6 +25,7 @@ def build(output):
     index = output / "index.html"
     contents = index.read_text(encoding="utf-8")
     contents = contents.replace("<head>", '<head><meta name="ipa-web-edition" content="true">', 1)
+    contents = contents.replace("<body>", '<body class="web-edition">', 1)
     contents = contents.replace("本地原型 · v0.5", "网页版")
     contents = contents.replace("本机保存", "此浏览器保存")
     index.write_text(contents, encoding="utf-8")
