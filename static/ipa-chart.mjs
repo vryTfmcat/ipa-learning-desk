@@ -49,6 +49,20 @@ function drawVowelGrid(canvas) {
   line([[48,14],[54,38],[62,62],[70,86]]);
 }
 
+export function renderVowelMap(root, points, button, enabled = () => true) {
+  root.querySelectorAll('.ipa-chart-vowel-point').forEach(point => point.remove());
+  drawVowelGrid(root.querySelector('canvas'));
+  for (const [left, top, symbols] of points) {
+    const choices = symbols.split(' ').filter(enabled);
+    if (!choices.length) continue;
+    const point = element('div', '', 'ipa-chart-vowel-point');
+    point.style.left = left + '%';
+    point.style.top = top + '%';
+    point.append(...choices.map(symbol => button(symbol)));
+    root.append(point);
+  }
+}
+
 export function setupIPAChart(data, {phones, begin, current, play, synthesize, available}) {
   const root = document.querySelector('#view-chart');
   const $ = (id) => root.querySelector(id);
@@ -175,15 +189,7 @@ export function setupIPAChart(data, {phones, begin, current, play, synthesize, a
     tbody.append(row);
   }
 
-  const vowelMap = $('#chart-vowel-map');
-  drawVowelGrid(vowelMap.querySelector('canvas'));
-  for (const [left, top, symbols] of data.vowels) {
-    const point = element('div', '', 'ipa-chart-vowel-point');
-    point.style.left = left + '%';
-    point.style.top = top + '%';
-    point.append(...symbols.split(' ').map(symbol => symbolButton(symbol)));
-    vowelMap.append(point);
-  }
+  renderVowelMap($('#chart-vowel-map'), data.vowels, symbolButton);
 
   for (const section of data.groups) {
     const card = element('section', '', 'card ipa-chart-section');

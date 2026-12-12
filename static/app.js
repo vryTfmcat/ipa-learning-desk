@@ -1,13 +1,19 @@
+import {setupVowelListening} from './vowel-listening.mjs';
 import {setupIPAChart} from './ipa-chart.mjs';
 import {SegmentDesk} from './segments.js';
 import {setupEnglish} from './english/typing.mjs';
 const $ = (q) => document.querySelector(q);
 const $$ = (q) => [...document.querySelectorAll(q)];
+const webEdition = !!document.querySelector('meta[name="ipa-web-edition"]');
+const webRuntime = webEdition ? import('./web/browser-api.mjs') : null;
+let recordingURL;
+const siteURL = path => webEdition && path.startsWith('/') ? new URL('.' + path, import.meta.url) : path;
+
 let catalog, state, phones, legacy = [], selected = 'i', token, currentSample, samples, exercises;
 let recorder = null, stream = null, pending = null, selectedRecording = null, recordingTarget = null;
 let context, playing = null, generation = 0, quiz = null, quizHeard = false, english;
 let quizBusy = false;
-let chartSetup;
+let chartSetup, vowelListeningSetup;
 let chimeraAvailable = null, chimeraBusy = false, chimeraResultURL = null, chimeraReference = null;
 let pendingURL = null, toastTimer, recordingTimer, desk, micOpening = false;
 let mandarin, learningMode='ipa', lessonId='zh-i', ipaSelected='i';
@@ -18,6 +24,7 @@ function toast(text, error = false) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').hidden = true, 5500);
 }
 async function request(path, body, raw = false) {
+  if (webEdition) return (await webRuntime).browserRequest(path, body);
   const options = body === undefined ? {} : {method:'POST', headers:{'X-IPA-Token': token, ...(raw ? {} : {'Content-Type':'application/json'})}, body: raw ? body : JSON.stringify(body)};
   const response = await fetch(path, options);
   if (!response.ok) { let message = `请求失败 ${response.status}`; try {message = (await response.json()).error || message;} catch {} throw new Error(message); }
@@ -26,18 +33,19 @@ async function request(path, body, raw = false) {
 const json = async (path, body) => (await request(path, body)).json();
 function stop() {
   desk?.stop();
+  if (webEdition) globalThis.speechSynthesis?.cancel();
   english?.cancel();
   generation++;
   if (playing) { playing.pause(); playing.currentTime = 0; playing = null; }
   $('#playing').textContent = '播放已停止';
 }
-async function play(url, label, loop = false, sequence = null, volume = 1) {
+async function play(url, label, loop = false, sequence = null, volume = 1, rate = 1) {
   if(micOpening||recorder?.state==='recording') throw new Error('请先停止录音，再播放示范或回听');
   desk?.stop();
   const ticket = sequence ?? ++generation;
   if (ticket !== generation) return;
   if (playing) { playing.pause(); playing.currentTime = 0; }
-  const audio = new Audio(url); audio.loop = loop; audio.volume = volume; playing = audio;
+  const audio = new Audio(siteURL(url)); audio.loop = loop; audio.volume = volume; audio.playbackRate = rate; playing = audio;
   $('#playing').textContent = '正在播放 · ' + label;
   return new Promise((resolve, reject) => {
     const finish = () => { if(playing === audio) { playing = null; $('#playing').textContent = '播放结束 · ' + label; } resolve(); };
@@ -62,11 +70,20 @@ function view(name) {
   if(micOpening||recorder?.state==='recording'){toast('请先停止当前录音');return;}
   $$('.view').forEach(x=>x.hidden = x.id !== 'view-'+name);
   $$('nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view === name));
-  const labels = {learn:['从一个声音开始','看音标，听示范，录下自己的发音。'],chart:['互动国际音标表','点击音标试听，或查看写法与说明。'],compare:['听见细微的差别','从一组对比，理解一个发音特征。'],practice:['把声音认出来','先听，再选择，最后揭晓。'],compose:['英语发声','拼写、查询美式 IPA，或直接用音素合成。'],chimera:['Chimera 合成','用模拟声道合成 IPA，试听后可导出 WAV。']};
+  const labels = {learn:['从一个声音开始','看音标，听示范，录下自己的发音。'],chart:['互动国际音标表','点击音标试听，或查看写法与说明。'],compare:['听见细微的差别','从一组对比，理解一个发音特征。'],practice:['把声音认出来','先听，再选择，最后揭晓。'],'vowel-listening':['元音听辨','听真人录音，在舌位图或韵母选项里选答案。'],compose:['英语发声','拼写、查询美式 IPA，或直接用音素合成。'],chimera:['Chimera 合成','用模拟声道合成 IPA，试听后可导出 WAV。']};
   $('#page-title').textContent=labels[name][0]; $('#page-subtitle').textContent=labels[name][1];
   if(name==='compose') english?.focus();
   if(name==='chimera') refreshChimeraStatus();
   if(name==='chart') openIPAChart();
+  if(name==='vowel-listening') {
+    vowelListeningSetup ??= Promise.all([json('/ipa-chart.json'), json('/vowel-listening/banks.json')])
+      .then(([chart, banks]) => setupVowelListening($('#view-vowel-listening'), chart, banks, {play, stop}))
+      .catch(caught => {
+        vowelListeningSetup = null;
+        $('#vowel-listen-answer').textContent = '题库加载失败，请切回后重试。';
+        error(caught);
+      });
+  }
   if(name==='learn') renderPhone(); if(name==='practice' && !quiz) newQuestion().catch(error);
 }
 function error(e) { toast(e.message || String(e), true); }
@@ -144,14 +161,18 @@ function renderRecordings() {
   $('#save-segments').disabled=!pending&&!selectedRecording;
   renderStats();
 }
-function recordURL() { return pendingURL || (selectedRecording?'/recordings/'+selectedRecording.file:null); }
+function recordURL() {
+  if (pendingURL || !selectedRecording) return pendingURL;
+  const file = selectedRecording.file;
+  return webEdition ? recordingURL(file) : '/recordings/' + file;
+}
 function clearPending() { if(pendingURL)URL.revokeObjectURL(pendingURL);pendingURL=null;pending=null;$('#unsaved').hidden=true; }
 async function toggleRecord() {
   if(recorder?.state==='recording') {recorder.stop();return;}
   if(pending && !confirm('上一段录音尚未保存，重新录音会丢弃它，是否继续？'))return;
   stop();clearPending();
   desk.restore('pending',{...desk.snapshot(null),recording:null});desk.load('recording',null,null);
-  if(!navigator.mediaDevices?.getUserMedia)throw new Error('此浏览器无法使用麦克风，请从本机 localhost 地址打开');
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('此浏览器无法使用麦克风，请使用 HTTPS 网页或本机地址');
   micOpening=true;
   try {stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
   catch(e) {throw new Error(e.name==='NotAllowedError'?'麦克风权限未开启。请在地址栏允许麦克风后重试。':e.name==='NotFoundError'?'未找到可用麦克风。连接麦克风后重试。':'无法打开麦克风：'+e.message);}finally{micOpening=false;}
@@ -348,6 +369,22 @@ function renderMode(){
 async function speakMandarin(){
   if(micOpening||recorder?.state==='recording')throw new Error('请先停止录音再听合成例字');
   stop();const ticket=generation,l=lesson();$('#playing').textContent='正在生成普通话合成例字…';
+  if (webEdition) {
+    const synth = globalThis.speechSynthesis;
+    const voice = synth?.getVoices().find(voice => voice.localService && /^zh[-_]?(CN|Hans)/i.test(voice.lang));
+    if (!voice) {
+      $('#playing').textContent = '当前浏览器没有可用的本机普通话语音';
+      throw new Error('请启用系统普通话音色，或使用真人示范与普通话听辨题库');
+    }
+    const utterance = new SpeechSynthesisUtterance(l.tts_text);
+    utterance.voice = voice;
+    utterance.onend = () => { if (ticket === generation) $('#playing').textContent = '播放结束 · 普通话合成'; };
+    utterance.onerror = () => {
+      if (ticket === generation) $('#playing').textContent = '浏览器无法播放本机普通话音色';
+    };
+    synth.speak(utterance);
+    return;
+  }
   const blob=await(await request('/api/mandarin-speech',{lesson:l.id})).blob();if(ticket!==generation)return;
   const url=URL.createObjectURL(blob);try{await play(url,`普通话本机合成 · ${l.text} ${l.pinyin}`,false,ticket);}finally{URL.revokeObjectURL(url);}
 }
@@ -509,17 +546,32 @@ function bind(){
   $('#quiz-mode').onchange=()=>newQuestion().catch(error);
   $('#quiz-play').onclick=()=>playQuestion().catch(error);
   $('#quiz-next').onclick=()=>newQuestion().catch(error);
-  $('#export').onclick=()=>{if(pending)toast('未保存的新录音不在导出包中');const a=document.createElement('a');a.href='/api/export';a.download='ipa-study-backup.zip';a.click();};
+  $('#export').onclick = async () => {
+    if (pending) toast('未保存的新录音不在导出包中');
+    try {
+      const a = document.createElement('a');
+      a.href = webEdition ? URL.createObjectURL(await (await request('/api/export')).blob()) : '/api/export';
+      a.download = 'ipa-study-backup.zip';
+      a.click();
+      if (webEdition) setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) { error(e); }
+  };
   $('#import').onclick=()=>$('#import-file').click();$('#import-file').onchange=async()=>{const f=$('#import-file').files[0];if(!f)return;try{if(f.size>24*1024*1024)throw new Error('恢复包上限 24 MiB');const result=await(await request('/api/import',f,true)).json();state=await json('/api/state');renderRecordings();toast('已合并恢复，新增 '+result.added+' 条录音');}catch(e){error(e);}finally{$('#import-file').value='';}};
   window.addEventListener('pagehide',()=>{stop();if(recorder?.state==='recording')recorder.stop();stream?.getTracks().forEach(t=>t.stop());});
   window.addEventListener('beforeunload',e=>{stop();if(pending||desk.dirty||micOpening||recorder?.state==='recording'){e.preventDefault();e.returnValue='';}});
 }
 async function init(){
+  if (webEdition) {
+    ({recordingURL} = await webRuntime);
+    $('#mandarin-speak').textContent = '▶ 听例字（系统普通话音色）';
+    $('#mandarin-audio-note').textContent = '使用浏览器可用的本机普通话音色。真人练习可打开「元音听辨」并选择普通话题库。';
+    $('#english-free-espeak').closest('dd').previousElementSibling.textContent = '合成引擎';
+  }
   let groups;
   [catalog,mandarin,groups]=await Promise.all([json('/api/catalog'),json('/mandarin.json'),json('/exercises.json')]);token=catalog.token;phones=new Map(catalog.phones.map(p=>[p.id,p]));
   samples=new Map(catalog.samples.map(sample=>[sample.id,sample]));
   exercises=new Map(groups.map(group=>[group.id,group]));
-  $('#inventory-summary').textContent=`${catalog.phones.length} 个条目 · ${catalog.samples.filter(s=>!s.lessons).length} 段通用 IPA 真人参考 · 录音保存在本机`;
+  $('#inventory-summary').textContent=`${catalog.phones.length} 个条目 · ${catalog.samples.filter(s=>!s.lessons).length} 段通用 IPA 真人参考 · 录音保存在${webEdition ? '此浏览器' : '本机'}`;
   [state,legacy]=await Promise.all([json('/api/state'),json('/api/phonemes')]);
   desk=new SegmentDesk({context:audioContext,interrupt:stop,canPlay:()=>{if(micOpening||recorder?.state==='recording')throw new Error('请先停止录音，再播放选段');},notify:toast,changed:()=>{},read:async url=>(await request(url)).arrayBuffer(),phone:()=>phones.get(selected)?.ipa||selected});
   try{const pref=JSON.parse(localStorage.getItem('ipa-learning-mode'));if(pref?.mode==='mandarin'){learningMode='mandarin';if(mandarin.lessons.some(x=>x.id===pref.lesson))lessonId=pref.lesson;selected=lesson().phone;}}catch{}
@@ -530,6 +582,6 @@ async function init(){
 function openHashView() {
   const name = location.hash.slice(1);
   if (name === 'mandarin') setLearningMode('mandarin');
-  else view(['chart','compare','practice','compose','chimera'].includes(name) ? name : 'learn');
+  else view(['chart','compare','practice','vowel-listening','compose','chimera'].includes(name) ? name : 'learn');
 }
 init().catch(error);

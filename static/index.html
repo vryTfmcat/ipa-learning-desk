@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>个人 Unicode 音素机</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/inventory.css"><link rel="stylesheet" href="/segments.css"><link rel="stylesheet" href="/mandarin.css"><link rel="stylesheet" href="/english/style.css"><link rel="stylesheet" href="/ipa-chart.css"><script type="module" src="/app.js"></script></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>个人 Unicode 音素机</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./inventory.css"><link rel="stylesheet" href="./segments.css"><link rel="stylesheet" href="./mandarin.css"><link rel="stylesheet" href="./english/style.css"><link rel="stylesheet" href="./ipa-chart.css"><script type="module" src="./app.js"></script></head>
 <body>
 <aside class="sidebar">
   <a class="brand" href="#learn"><span class="brandmark">ə</span><span>个人 Unicode 音素机<small>IPA 学习与声音练习</small></span></a>
@@ -10,6 +10,7 @@
     <button data-view="chart"><span>▦</span> 互动音标表</button>
     <button data-view="compare"><span>⇄</span> 差异对照 <b>02</b></button>
     <button data-view="practice"><span>◉</span> 听辨练习 <b>03</b></button>
+    <button data-view="vowel-listening"><span>◉</span> 元音听辨</button>
     <button data-view="chimera"><span>≈</span> Chimera 合成</button>
     <button data-view="compose"><span>⌘</span> 英语发声 <b>04</b></button>
   </nav>
@@ -90,6 +91,31 @@
     <p class="ipa-chart-note">分类与布局据国际语音学会 <a href="https://www.internationalphoneticassociation.org/content/ipa-chart-archive" target="_blank" rel="noreferrer">2018／2020 IPA 表</a>改编，图表采用 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>。声调示意以音高走势呈现。</p>
   </section>
   <section id="view-compare" class="view" hidden><div class="intro-banner"><span class="eyebrow">LISTEN SIDE BY SIDE</span><h2>两段连着听，留意发音差别。</h2><label>对照组 <select id="compare-pair"></select></label><p id="compare-description"></p></div><div class="compare-grid" id="compare-grid"></div><div class="card compare-footer"><div><h3>让两种声音连续出现</h3><p class="muted">录音的说话人和语境见各自的标注。</p></div><button id="compare-ab" class="primary">▶ [i] → [y]</button><button id="compare-ba">▶ [y] → [i]</button><button id="go-record">去录音模仿 →</button></div></section>
+  <section id="view-vowel-listening" class="view" hidden>
+    <article class="card ipa-chart-section vowel-listen">
+      <div class="vowel-listen-top">
+        <label for="vowel-listen-bank">题库 <select id="vowel-listen-bank"></select></label>
+        <span id="vowel-listen-progress" aria-live="polite"></span>
+      </div>
+      <p class="muted" id="vowel-listen-note"></p>
+      <div class="vowel-listen-actions">
+        <button type="button" id="vowel-listen-play" disabled>播放题目</button>
+        <label for="vowel-listen-speed">速度 <select id="vowel-listen-speed"><option value="1">正常</option><option value="0.8">慢速 · 0.8×</option></select></label>
+        <button type="button" id="vowel-listen-next" disabled>下一题</button>
+      </div>
+      <p id="vowel-listen-answer" aria-live="polite">正在加载题库…</p>
+      <div id="vowel-listen-reference" hidden>
+        <button type="button" id="vowel-listen-isolated">单独听元音示例</button>
+        <a id="vowel-listen-isolated-source" target="_blank" rel="noreferrer"></a>
+      </div>
+      <div class="ipa-chart-vowel-map" id="vowel-listen-map" role="group" aria-label="元音舌位图">
+        <canvas width="760" height="340" aria-hidden="true"></canvas>
+        <div class="ipa-chart-vowel-axis" aria-hidden="true"><span>前</span><span>央</span><span>后</span></div>
+        <div class="ipa-chart-vowel-height" aria-hidden="true"><span>高</span><span>半高</span><span>半低</span><span>低</span></div>
+      </div>
+      <div id="vowel-listen-groups"></div>
+    </article>
+  </section>
   <section id="view-practice" class="view" hidden><div class="practice-layout"><article class="card quiz-card"><span class="eyebrow">LISTEN · CHOOSE · REVEAL</span><h2>你听到的是哪个音？</h2><label class="field-label" for="quiz-mode">练习范围</label><select id="quiz-mode"><option value="all">混合练习</option></select><p class="muted" id="quiz-instructions">先播放，再选择。</p><div class="quiz-orb" aria-hidden="true">?</div><button id="quiz-play" class="primary" disabled>▶ 播放题目</button><div class="answer-buttons" id="quiz-options"></div><div id="quiz-result" role="status"></div><button id="quiz-next">换一题 →</button></article><aside class="card stats-card"><span class="eyebrow">YOUR PRACTICE</span><h2>这段时间的练习</h2><div id="stats-number" class="stats-number">0<span>次作答</span></div><p id="stats-detail"></p><div class="divider"></div><p>练习记录反映你对题库中这些录音的辨认。</p><div id="attempt-list"></div></aside></div></section>
   <section id="view-chimera" class="view" hidden>
     <article class="card chimera-card">

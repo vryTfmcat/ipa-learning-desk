@@ -63,3 +63,19 @@
 ## 知识分类与外部链接
 
 分类事实对照 IPA 官方表；中文说明为本项目学习摘要。没有复制交互表界面。Seeing Speech 和 IPA 交互表仅为外链，不复制其影像。自己的录音不附加参考音频的第三方许可。
+
+## 元音听辨题库
+
+- 美式英语 BDL 与 SLT 录音来自 CMU_ARCTIC databases, Carnegie Mellon University, Copyright (c) 2003，John Kominek、Alan W Black、Carnegie Mellon University。按公开标注裁切完整单词或短语及单独元音示例，并调整电平。[语料及许可](https://www.festvox.org/cmu_arctic/)。
+- 美式英语 2277 录音来自 LibriSpeech，Vassil Panayotov 等，CC BY 4.0。时间标注来自 Loren Lugosch 的 LibriSpeech Alignments，CC BY 4.0。按标注保留完整单词或单独元音，并调整电平。[语料](https://www.openslr.org/12/) · [标注](https://zenodo.org/records/2619474) · [许可](https://creativecommons.org/licenses/by/4.0/)。
+- 普通话「一、鱼、猪」来自 Shtooka Project，Wei Gao、Vion Nicolas，使用原始 OGG。[一](https://commons.wikimedia.org/wiki/File:Zh-y%C4%AB.ogg) · [鱼](https://commons.wikimedia.org/wiki/File:Zh-y%C3%BA.ogg) · [猪](https://commons.wikimedia.org/wiki/File:Zh-zh%C5%AB.ogg) · [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)。「妈、哥」沿用上文的王琛录音。
+
+- 部分完整英语单词来自 Wikimedia Commons，保留原始 OGG，许可及作者见逐题的录音来源。素材包括 Dvortygirl 的单词录音，适用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 或素材页列出的公有领域声明。
+- 英语 go 来自 Pete Warden / Speech Commands v0.02 的测试集，保留完整单词并调整音量，原始录音编号见题库。 [语料](https://www.tensorflow.org/datasets/catalog/speech_commands) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+- 新增普通话韵母沿用王琛（Chen Wang）的完整音节。Hugo Lopez 整理，Nicolas Vion 提供技术支持。保留原文件和逐题来源。 [audio-cmn](https://github.com/hugolpz/audio-cmn) · CC BY-SA。
+
+## 网页版组件
+
+- [CHIMERA](https://github.com/jamesondh/chimera-vocal-synth) 的 WebAssembly 引擎与手势编码来自 `bd269c5`，许可见 [CHIMERA-LICENSE.txt](web/CHIMERA-LICENSE.txt)。
+- 英语词典使用 [CMU Pronouncing Dictionary](https://github.com/cmusphinx/cmudict)，许可见 [CMUDICT-LICENSE.txt](web/CMUDICT-LICENSE.txt)。
+- ZIP 备份使用 [fflate 0.8.2](https://github.com/101arrowz/fflate/tree/v0.8.2)，许可见 [FFLATE-LICENSE.txt](web/FFLATE-LICENSE.txt)。
