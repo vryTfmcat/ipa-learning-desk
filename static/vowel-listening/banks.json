@@ -36,6 +36,20 @@
               "source": "https://www.openslr.org/12/",
               "credit": "LibriSpeech 2277 · LibriSpeech / CC BY 4.0"
             }
+          ],
+          "examples": [
+            {
+              "url": "/vowel-listening/en-he-2277.wav",
+              "hint": "he",
+              "source": "https://www.openslr.org/12/",
+              "credit": "LibriSpeech 2277 · CC BY 4.0"
+            },
+            {
+              "url": "/vowel-listening/en-steels-slt.wav",
+              "hint": "Steels",
+              "source": "https://www.festvox.org/cmu_arctic/",
+              "credit": "SLT · CMU ARCTIC"
+            }
           ]
         },
         {
@@ -58,6 +72,20 @@
               "url": "/vowel-listening/en-026a-2.wav",
               "source": "https://www.openslr.org/12/",
               "credit": "LibriSpeech 2277 · LibriSpeech / CC BY 4.0"
+            }
+          ],
+          "examples": [
+            {
+              "url": "/vowel-listening/en-little-2277.wav",
+              "hint": "little 的第一个元音",
+              "source": "https://www.openslr.org/12/",
+              "credit": "LibriSpeech 2277 · CC BY 4.0"
+            },
+            {
+              "url": "/vowel-listening/en-wrinkles-2277.wav",
+              "hint": "wrinkles 的第一个元音",
+              "source": "https://www.openslr.org/12/",
+              "credit": "LibriSpeech 2277 · CC BY 4.0"
             }
           ]
         },
@@ -145,6 +173,14 @@
               "source": "https://www.openslr.org/12/",
               "credit": "LibriSpeech 2277 · LibriSpeech / CC BY 4.0"
             }
+          ],
+          "examples": [
+            {
+              "url": "/vowel-listening/en-hot.ogg",
+              "source": "https://commons.wikimedia.org/wiki/File:En-us-hot.ogg",
+              "credit": "Dvortygirl · CC BY-SA 3.0",
+              "hint": "hot"
+            }
           ]
         },
         {
@@ -184,6 +220,20 @@
               "hint": "cup",
               "source": "https://commons.wikimedia.org/wiki/File:En-us-cup.ogg",
               "credit": "Dvortygirl · CC BY-SA 3.0"
+            }
+          ],
+          "examples": [
+            {
+              "url": "/vowel-listening/en-sun.ogg",
+              "source": "https://commons.wikimedia.org/wiki/File:En-us-sun.ogg",
+              "credit": "Dvortygirl · CC BY-SA 3.0",
+              "hint": "sun"
+            },
+            {
+              "url": "/vowel-listening/en-luck.ogg",
+              "source": "https://commons.wikimedia.org/wiki/File:En-us-luck.ogg",
+              "credit": "Dvortygirl · CC BY-SA 3.0",
+              "hint": "luck"
             }
           ]
         },
@@ -239,6 +289,14 @@
               "source": "https://www.openslr.org/12/",
               "credit": "LibriSpeech 2277 · LibriSpeech / CC BY 4.0"
             }
+          ],
+          "examples": [
+            {
+              "url": "/vowel-listening/en-about.ogg",
+              "source": "https://commons.wikimedia.org/wiki/File:En-us-about.ogg",
+              "credit": "Dvortygirl · CC BY-SA 3.0",
+              "hint": "about 的第一个元音"
+            }
           ]
         },
         {
@@ -269,7 +327,15 @@
             }
           ],
           "group": "英语 · 双元音",
-          "label": "[eɪ]"
+          "label": "[eɪ]",
+          "examples": [
+            {
+              "url": "/vowel-listening/en-danger-bdl.wav",
+              "hint": "danger 的第一个元音",
+              "source": "https://www.festvox.org/cmu_arctic/",
+              "credit": "BDL · CMU ARCTIC"
+            }
+          ]
         },
         {
           "symbol": "oʊ",
@@ -288,7 +354,21 @@
             }
           ],
           "group": "英语 · 双元音",
-          "label": "[oʊ]"
+          "label": "[oʊ]",
+          "examples": [
+            {
+              "url": "/vowel-listening/en-no-speech-1.wav",
+              "hint": "no",
+              "source": "https://www.tensorflow.org/datasets/catalog/speech_commands",
+              "credit": "Speech Commands v0.02 · e49428d9_nohash_3 · CC BY 4.0"
+            },
+            {
+              "url": "/vowel-listening/en-no-speech-2.wav",
+              "hint": "no",
+              "source": "https://www.tensorflow.org/datasets/catalog/speech_commands",
+              "credit": "Speech Commands v0.02 · 0cb74144_nohash_2 · CC BY 4.0"
+            }
+          ]
         },
         {
           "symbol": "aɪ",
@@ -314,7 +394,15 @@
             }
           ],
           "group": "英语 · 双元音",
-          "label": "[ɔɪ]"
+          "label": "[ɔɪ]",
+          "examples": [
+            {
+              "url": "/vowel-listening/en-moistened-2277.wav",
+              "hint": "moistened 的第一个元音",
+              "source": "https://www.openslr.org/12/",
+              "credit": "LibriSpeech 2277 · CC BY 4.0"
+            }
+          ]
         },
         {
           "symbol": "aʊ",
@@ -327,7 +415,21 @@
             }
           ],
           "group": "英语 · 双元音",
-          "label": "[aʊ]"
+          "label": "[aʊ]",
+          "examples": [
+            {
+              "url": "/vowel-listening/en-how.ogg",
+              "source": "https://commons.wikimedia.org/wiki/File:En-us-how.ogg",
+              "credit": "Dvortygirl · CC BY-SA 3.0",
+              "hint": "how"
+            },
+            {
+              "url": "/vowel-listening/en-down.ogg",
+              "source": "https://commons.wikimedia.org/wiki/File:En-us-down.ogg",
+              "credit": "Dvortygirl · CC BY-SA 3.0",
+              "hint": "down"
+            }
+          ]
         }
       ]
     },
@@ -524,7 +626,15 @@
             }
           ],
           "group": "普通话 · 不带介音的复韵母",
-          "label": "ou"
+          "label": "ou",
+          "examples": [
+            {
+              "url": "/vowel-listening/zh-ou1.mp3",
+              "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-ou1.mp3",
+              "credit": "王琛 · audio-cmn · CC BY-SA",
+              "hint": "鸥 ōu"
+            }
+          ]
         },
         {
           "symbol": "an",
@@ -613,7 +723,15 @@
             }
           ],
           "group": "普通话 · 鼻韵母",
-          "label": "ong"
+          "label": "ong",
+          "examples": [
+            {
+              "url": "/vowel-listening/zh-hong2.mp3",
+              "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-hong2.mp3",
+              "credit": "王琛 · audio-cmn · CC BY-SA",
+              "hint": "红 hóng"
+            }
+          ]
         },
         {
           "symbol": "ia",
@@ -911,7 +1029,15 @@
             }
           ],
           "group": "普通话 · u 系列",
-          "label": "ueng"
+          "label": "ueng",
+          "examples": [
+            {
+              "url": "/vowel-listening/zh-weng4.mp3",
+              "source": "https://github.com/hugolpz/audio-cmn/blob/f759a0f18f27690742957619e1248ed91e9b3f2c/64k/syllabs/cmn-weng4.mp3",
+              "credit": "王琛 · audio-cmn · CC BY-SA",
+              "hint": "瓮 wèng"
+            }
+          ]
         },
         {
           "symbol": "üe",

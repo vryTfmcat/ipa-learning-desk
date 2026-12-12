@@ -71,7 +71,7 @@
 - 普通话「一、鱼、猪」来自 Shtooka Project，Wei Gao、Vion Nicolas，使用原始 OGG。[一](https://commons.wikimedia.org/wiki/File:Zh-y%C4%AB.ogg) · [鱼](https://commons.wikimedia.org/wiki/File:Zh-y%C3%BA.ogg) · [猪](https://commons.wikimedia.org/wiki/File:Zh-zh%C5%AB.ogg) · [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)。「妈、哥」沿用上文的王琛录音。
 
 - 部分完整英语单词来自 Wikimedia Commons，保留原始 OGG，许可及作者见逐题的录音来源。素材包括 Dvortygirl 的单词录音，适用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 或素材页列出的公有领域声明。
-- 英语 go 来自 Pete Warden / Speech Commands v0.02 的测试集，保留完整单词并调整音量，原始录音编号见题库。 [语料](https://www.tensorflow.org/datasets/catalog/speech_commands) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+- 英语 go、no 来自 Pete Warden / Speech Commands v0.02 的测试集，保留完整单词并调整音量，原始录音编号见题库。 [语料](https://www.tensorflow.org/datasets/catalog/speech_commands) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
 - 新增普通话韵母沿用王琛（Chen Wang）的完整音节。Hugo Lopez 整理，Nicolas Vion 提供技术支持。保留原文件和逐题来源。 [audio-cmn](https://github.com/hugolpz/audio-cmn) · CC BY-SA。
 
 ## 网页版组件

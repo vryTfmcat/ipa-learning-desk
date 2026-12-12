@@ -65,7 +65,7 @@ function wave(source, canvas, guard = null) {
   return desk.load(kind,source,id??null,guard);
 }
 function sampleFor(id) { return catalog.samples.find(x=>x.phone===id&&!x.lessons); }
-function view(name) {
+function view(name, listeningMode = 'quiz') {
   stop();
   if(micOpening||recorder?.state==='recording'){toast('请先停止当前录音');return;}
   $$('.view').forEach(x=>x.hidden = x.id !== 'view-'+name);
@@ -77,12 +77,16 @@ function view(name) {
   if(name==='chart') openIPAChart();
   if(name==='vowel-listening') {
     vowelListeningSetup ??= Promise.all([json('/ipa-chart.json'), json('/vowel-listening/banks.json')])
-      .then(([chart, banks]) => setupVowelListening($('#view-vowel-listening'), chart, banks, {play, stop}))
+      .then(([chart, banks]) => setupVowelListening($('#view-vowel-listening'), chart, banks, {
+        play, stop,
+        onModeChange: mode => history.replaceState(null, '', mode === 'study' ? '#vowel-examples' : '#vowel-listening'),
+      }))
       .catch(caught => {
         vowelListeningSetup = null;
         $('#vowel-listen-answer').textContent = '题库加载失败，请切回后重试。';
         error(caught);
       });
+    vowelListeningSetup.then(setMode => setMode?.(listeningMode));
   }
   if(name==='learn') renderPhone(); if(name==='practice' && !quiz) newQuestion().catch(error);
 }
@@ -595,6 +599,7 @@ async function init(){
 function openHashView() {
   const name = location.hash.slice(1);
   if (name === 'mandarin') setLearningMode('mandarin');
+  else if (name === 'vowel-examples') view('vowel-listening', 'study');
   else view(['chart','compare','practice','vowel-listening','compose','chimera'].includes(name) ? name : 'learn');
 }
 init().catch(error);
