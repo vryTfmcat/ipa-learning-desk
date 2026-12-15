@@ -4,8 +4,8 @@ const VIEW_LABELS={waveform:'波形',spectrogram:'声谱图'};
 const EMPTY_RANGE='未选段 · 拖动图形，或输入起止秒数（至少 0.020 秒）';
 
 export class SegmentDesk {
-  constructor({context, interrupt, canPlay, notify, changed, read, phone}) {
-    Object.assign(this,{context,interrupt,canPlay,notify,changed,read,phone});
+  constructor({context, interrupt, canPlay, notify, changed, read, phone, trackChanged}) {
+    Object.assign(this,{context,interrupt,canPlay,notify,changed,read,phone,trackChanged});
     this.tracks = {}; this.session = null; this.dirty = false; this.practiceKey = null;
     this.mode='waveform';
     this.viewButtons=document.querySelectorAll('[data-segment-view]');
@@ -114,6 +114,7 @@ export class SegmentDesk {
     this.el(kind,'segment-export').disabled=!range||!this.valid(t,range.start,range.end);
     const ready=Object.values(this.tracks).every(x=>x.buffer&&x.range);
     for(const id of ['segments-ab','segments-ab-loop']){const el=document.getElementById(id);if(el)el.disabled=!ready;}
+    this.trackChanged?.();
   }
   extent(){return Math.max(1,...Object.values(this.tracks).map(t=>t.buffer?.duration||0));}
   drawAll(){for(const t of Object.values(this.tracks))this.draw(t);}

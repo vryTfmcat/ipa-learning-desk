@@ -1,5 +1,8 @@
+import {setupABX} from './abx.mjs';
+import {setupGlide, setupTarget} from './vowel-lab.mjs';
 import {setupVowelListening} from './vowel-listening.mjs';
 import {setupSoundViews} from './sound-views.mjs';
+import {setupVowelPlot} from './vowel-plot.mjs';
 import {setupIPAChart} from './ipa-chart.mjs';
 import {SegmentDesk} from './segments.js';
 import {setupEnglish} from './english/typing.mjs';
@@ -14,10 +17,35 @@ let catalog, state, phones, legacy = [], selected = 'i', token, currentSample, s
 let recorder = null, stream = null, pending = null, selectedRecording = null, recordingTarget = null;
 let context, playing = null, generation = 0, quiz = null, quizHeard = false, english;
 let quizBusy = false;
-let chartSetup, vowelListeningSetup, soundViews;
+let chartSetup, vowelListeningSetup, soundViews, vowelPlot;
 let chimeraAvailable = null, chimeraBusy = false, chimeraResultURL = null, chimeraReference = null;
 let pendingURL = null, toastTimer, recordingTimer, desk, micOpening = false;
 let mandarin, learningMode='ipa', lessonId='zh-i', ipaSelected='i';
+let abx, glide, targetLab;
+const VIEW_TO_ZONE = {
+  'abx': 'listen',
+  'unicode-dictation': 'listen',
+  'listening-builder': 'listen',
+  'vowel-target': 'analyze',
+  'vowel-glide': 'studio',
+  'tract-analysis': 'studio',
+  'unicode-sequencer': 'studio',
+
+  learn: 'learn',
+  chart: 'learn',
+  'vowel-listening': 'listen',
+  practice: 'listen',
+  compare: 'listen',
+  'sound-views': 'analyze',
+  chimera: 'studio',
+  compose: 'studio',
+};
+const zoneLastView = {
+  learn: 'learn',
+  listen: 'vowel-listening',
+  analyze: 'sound-views',
+  studio: 'chimera',
+};
 const lesson=()=>learningMode==='mandarin'?mandarin.lessons.find(l=>l.id===lessonId):null;
 
 function toast(text, error = false) {
@@ -33,6 +61,9 @@ async function request(path, body, raw = false) {
 }
 const json = async (path, body) => (await request(path, body)).json();
 function stop() {
+  abx?.stop();
+  glide?.stop();
+  targetLab?.stop();
   desk?.stop();
   if (webEdition) globalThis.speechSynthesis?.cancel();
   english?.cancel();
@@ -69,10 +100,28 @@ function sampleFor(id) { return catalog.samples.find(x=>x.phone===id&&!x.lessons
 function view(name, listeningMode = 'quiz') {
   stop();
   if(micOpening||recorder?.state==='recording'){toast('请先停止当前录音');return;}
+  const zone = VIEW_TO_ZONE[name] || 'learn';
+  zoneLastView[zone] = name;
   $$('.view').forEach(x=>x.hidden = x.id !== 'view-'+name);
-  $$('nav button[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view === name));
-  const labels = {learn:['从一个声音开始','看音标，听示范，录下自己的发音。'],chart:['互动国际音标表','点击音标试听，或查看写法与说明。'],compare:['听见细微的差别','从一组对比，理解一个发音特征。'],practice:['把声音认出来','先听，再选择，最后揭晓。'],'sound-views':['录音三视图','把同一段录音的时间、频率和频率变化放在一起看。'],'vowel-listening':['元音听辨','听真人录音，在舌位图或韵母选项里选答案。'],compose:['英语发声','拼写、查询美式 IPA，或直接用音素合成。'],chimera:['Chimera 合成','用模拟声道合成 IPA，试听后可导出 WAV。']};
+  $$('nav button[data-zone]').forEach(x=>x.classList.toggle('active', x.dataset.zone === zone));
+  $$('#zone-subnav [data-zone-group]').forEach(g => { g.hidden = g.dataset.zoneGroup !== zone; });
+  $$('#zone-subnav button[data-view]').forEach(x => {
+    const active = x.dataset.view === name;
+    x.classList.toggle('active', active);
+    x.setAttribute('aria-pressed', String(active));
+  });
+  const labels = {
+    'abx': ['换嗓音听辨', '先听 A 和 B，再猜 X。六道跨音色 ABX，音频由 Chimera 合成。'],
+    'unicode-dictation': ['Unicode 听写', '从声音还原你的私人符号。'],
+    'listening-builder': ['自动生成听辨关卡', '为自己设计听辨练习。'],
+    'vowel-target': ['实时元音打靶', '用声音移动光点，在 F1/F2 图上找到自己的元音。'],
+    'vowel-glide': ['元音滑行', '在一口气里，从一个元音滑到另一个。'],
+    'tract-analysis': ['Chimera 与 Phonia 联动', '听声道模型发声，观察同一段声音的声学变化。'],
+    'unicode-sequencer': ['Unicode 声音编曲器', '给私人符号加上节奏与旋律。'],
+    learn:['从一个声音开始','看音标，听示范，录下自己的发音。'],chart:['互动国际音标表','点击音标试听，或查看写法与说明。'],compare:['听见细微的差别','从一组对比，理解一个发音特征。'],practice:['把声音认出来','先听，再选择，最后揭晓。'],'sound-views':['录音三视图','把同一段录音的时间、频率和频率变化放在一起看。'],'vowel-listening':['元音听辨','听真人录音，在舌位图或韵母选项里选答案。'],compose:['英语发声','拼写、查询美式 IPA，或直接用音素合成。'],chimera:['Chimera 合成','用模拟声道合成 IPA，试听后可导出 WAV。']};
   $('#page-title').textContent=labels[name][0]; $('#page-subtitle').textContent=labels[name][1];
+  if(name==='vowel-target') targetLab.draw();
+  if(name==='vowel-glide') glide.draw();
   if(name==='compose') english?.focus();
   if(name==='chimera') refreshChimeraStatus();
   if(name==='chart') openIPAChart();
@@ -123,6 +172,7 @@ function renderPhone() {
   $('#big-ipa').textContent=p.ipa;$('#phone-name').textContent=p.name;$('#phone-kind').textContent=p.kind;
   $('#tip').textContent=lesson()?lesson().tip:p.tip;$('#features').replaceChildren(...p.features.map(f=>{const s=document.createElement('span');s.textContent=f;return s;}));
   $('#codepoints').textContent=[...(p.raw||p.ipa)].map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' · ');
+  vowelPlot.setTarget(p.kind === '元音' && activeLesson?.group !== '声调' ? p.ipa : null);
   const toneLesson=lesson()?.group==='声调';$('.phone-detail').classList.toggle('tone-detail',toneLesson);
   if(toneLesson){
     $('#big-ipa').textContent=lesson().ipa;$('#phone-name').textContent=`${lesson().text} ${lesson().pinyin} · 单字调型`;$('#phone-kind').textContent='声调';
@@ -329,7 +379,7 @@ function renderStats(){
   $('#attempt-list').replaceChildren(...a.slice(-5).reverse().map(x=>{
     const d=document.createElement('div'); d.className='attempt';
     const label=x.kind==='sample-choice'?sampleLabel(samples.get(x.choice)):`[${phones.get(x.choice)?.ipa||x.choice}]`;
-    d.textContent=`${x.correct?'✓':'↻'} 选择 ${label} · ${new Date(x.created).toLocaleString('zh-CN')}`;
+    d.textContent=`${x.kind==='abx'?'ABX · ':''}${x.correct?'✓':'↻'} 选择 ${label} · ${new Date(x.created).toLocaleString('zh-CN')}`;
     return d;
   }));
 }
@@ -502,15 +552,40 @@ function bindChimera() {
 }
 function bind(){
   bindChimera();
+  const soundLab = {audioContext, stop, error, playing: label => $('#playing').textContent = label};
+  abx = setupABX($('#view-abx'), {...soundLab, save: async body => {
+    const item = await json('/api/abx', body);
+    state.attempts.push(item);
+    renderStats();
+  }});
+  glide = setupGlide($('#view-vowel-glide'), {...soundLab, practice: ipa => targetLab.select(ipa)});
+  targetLab = setupTarget($('#view-vowel-target'), {...soundLab, listen: ipa => {
+    const phone = catalog.phones.find(p => p.ipa === ipa && p.kind === '元音');
+    const sample = sampleFor(phone?.id);
+    if (!sample) throw new Error('该音暂缺真人示范');
+    return play('/'+sample.file, '真人示范 ['+ipa+']');
+  }});
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { targetLab.stop(); glide.stop(); abx.stop(); }
+  });
   $('#mode-ipa').onclick=()=>setLearningMode('ipa');$('#mode-mandarin').onclick=()=>setLearningMode('mandarin');
   $('#mandarin-search').oninput=renderMode;$('#mandarin-group').onchange=renderMode;
   $('#mandarin-speak').onclick=()=>speakMandarin().catch(error);
   $('#mandarin-personal').onclick=()=>play(`/api/mandarin-personal/${lessonId}`,`我的拼音录音 · ${lesson().personal_pinyin}`).catch(error);
   $('#mandarin-note').onclick=()=>{const l=lesson();$('#note').value=[$('#note').value,`普通话：${l.text} ${l.pinyin} [${l.ipa}]`,...l.checks.map(x=>'待确认：'+x)].filter(Boolean).join('\n').slice(0,2000);toast('已加入备注草稿，请点“保存备注”');};
-  $$('nav button[data-view]').forEach(button => button.onclick = () => {
+  $$('nav button[data-zone]').forEach(button => button.onclick = () => {
+    const targetView = zoneLastView[button.dataset.zone] || 'learn';
+    view(targetView);
+    if (!$('#view-'+targetView).hidden) history.replaceState(null, '', '#'+(targetView === 'learn' && lesson() ? 'mandarin' : targetView));
+  });
+  $$('#zone-subnav button[data-view]').forEach(button => button.onclick = () => {
     const name = button.dataset.view;
     view(name);
     if (!$('#view-'+name).hidden) history.replaceState(null, '', '#'+(name === 'learn' && lesson() ? 'mandarin' : name));
+  });
+  $('#analyze-go-record')?.addEventListener('click', () => {
+    view('learn');
+    if (!$('#view-learn').hidden) history.replaceState(null, '', '#'+(lesson() ? 'mandarin' : 'learn'));
   });
   window.addEventListener('hashchange', openHashView);
   $('#phone-search').oninput=()=>renderTiles();$('#phone-kind-filter').onchange=()=>renderTiles();
@@ -605,7 +680,17 @@ async function init(){
   exercises=new Map(groups.map(group=>[group.id,group]));
   $('#inventory-summary').textContent=`${catalog.phones.length} 个条目 · ${catalog.samples.filter(s=>!s.lessons).length} 段通用 IPA 真人参考 · 录音保存在${webEdition ? '此浏览器' : '本机'}`;
   [state,legacy]=await Promise.all([json('/api/state'),json('/api/phonemes')]);
-  desk=new SegmentDesk({context:audioContext,interrupt:stop,canPlay:()=>{if(micOpening||recorder?.state==='recording')throw new Error('请先停止录音，再播放选段');},notify:toast,changed:()=>{},read:async url=>(await request(url)).arrayBuffer(),phone:()=>phones.get(selected)?.ipa||selected});
+  desk=new SegmentDesk({context:audioContext,interrupt:stop,canPlay:()=>{if(micOpening||recorder?.state==='recording')throw new Error('请先停止录音，再播放选段');},notify:toast,changed:()=>{},trackChanged:()=>vowelPlot?.update(),read:async url=>(await request(url)).arrayBuffer(),phone:()=>phones.get(selected)?.ipa||selected});
+  vowelPlot = setupVowelPlot($('#vowel-plot'), {
+    tracks: desk.tracks,
+    play: async kind => {
+      try {
+        const track = desk.tracks[kind];
+        if (track.range) desk.start([kind], false);
+        else await play(track.source instanceof Blob ? pendingURL : track.source, track.label);
+      } catch (e) { error(e); }
+    },
+  });
   try{const pref=JSON.parse(localStorage.getItem('ipa-learning-mode'));if(pref?.mode==='mandarin'){learningMode='mandarin';if(mandarin.lessons.some(x=>x.id===pref.lesson))lessonId=pref.lesson;selected=lesson().phone;}}catch{}
   bind();renderMode();renderTiles();renderStats();renderCompare();
   english=setupEnglish({phonemes:legacy, request:json, play:playEnglish, stop, toast});
@@ -615,6 +700,6 @@ function openHashView() {
   const name = location.hash.slice(1);
   if (name === 'mandarin') setLearningMode('mandarin');
   else if (name === 'vowel-examples') view('vowel-listening', 'study');
-  else view(['chart','compare','practice','vowel-listening','sound-views','compose','chimera'].includes(name) ? name : 'learn');
+  else view(Object.hasOwn(VIEW_TO_ZONE, name) ? name : 'learn');
 }
 init().catch(error);

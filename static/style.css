@@ -12,8 +12,19 @@
 #chimera-marks p { overflow-wrap: anywhere; font-family: monospace; }
 
 .sidebar { overflow-y: auto; }
+.zone-subnav { margin: -18px 0 24px; padding: 10px 14px; background: #eeefe9; border: 1px solid var(--line); border-radius: 11px; }
+.zone-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.zone-group button { padding: 7px 14px; font-size: 13px; border-radius: 8px; }
+.zone-group button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.zone-link { display: inline-flex; align-items: center; padding: 7px 13px; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--accent); margin-left: auto; }
+.recording-card .zone-link { margin-left: 0; padding: 9px 13px; }
+.zone-link:hover { background: #eff2ed; text-decoration: none; }
+.web-edition .local-only { display: none !important; }
 #export-ready { display: inline-block; padding-block: 5px; text-decoration: underline; }
 @media (max-width: 650px) {
+  .zone-subnav { margin: -12px 0 18px; padding: 8px 10px; overflow-x: auto; }
+  .zone-group { flex-wrap: nowrap; }
+  .zone-group button, .zone-link { white-space: nowrap; }
   .web-edition .sidebar-bottom {
     display: flex;
     flex-wrap: wrap;

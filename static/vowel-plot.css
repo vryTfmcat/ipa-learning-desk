@@ -1,0 +1,76 @@
+.vowel-plot-card {
+  --plot-reference: #996016;
+  --plot-recording: #086657;
+  min-width: 0;
+}
+.vowel-plot-card[hidden] { display: none; }
+.vowel-plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  margin: .4rem 0 .8rem;
+  font-weight: 600;
+}
+.vowel-plot-legend .reference { color: var(--plot-reference); }
+.vowel-plot-legend .recording { color: var(--plot-recording); }
+.vowel-plot-body {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "high plot plot" "low plot plot" ". left right";
+  gap: 4px 8px;
+  align-items: start;
+  font-size: .75rem;
+}
+.vowel-plot-body .high { grid-area: high; }
+.vowel-plot-body .low { grid-area: low; align-self: end; }
+.vowel-plot-body .left { grid-area: left; }
+.vowel-plot-body .right { grid-area: right; text-align: right; }
+.vowel-plot-grid {
+  grid-area: plot;
+  position: relative;
+  min-width: 0;
+  min-height: 158px;
+  height: clamp(158px, 33vw, 210px);
+  border: 1px solid var(--line, #c8d5cc);
+  border-radius: 8px;
+  background-color: #f5faf7;
+  background-image: linear-gradient(to right, #dce7e0 1px, transparent 1px),
+    linear-gradient(to bottom, #dce7e0 1px, transparent 1px);
+  background-size: 25% 25%;
+}
+.vowel-plot-grid .vowel-plot-dot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+}
+.vowel-plot-dot::before { content: ''; box-sizing: border-box; display: block; }
+.vowel-plot-dot.reference::before {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--plot-reference);
+  background: #fff5df;
+  transform: rotate(45deg);
+}
+.vowel-plot-dot.recording::before {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--plot-recording);
+}
+.vowel-plot-grid .vowel-plot-dot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.vowel-plot-readings { padding: 0; list-style: none; font-size: .85rem; }
+.vowel-plot-readings li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 5px 0; }
+.vowel-plot-readings button { min-height: 34px; }

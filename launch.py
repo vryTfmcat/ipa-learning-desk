@@ -42,8 +42,11 @@ def main():
             raise SystemExit(f'端口 {port} 已占用，无法验证为 IPA 学习台：{url}')
     except ConnectionRefusedError:
         pass
-    runtime = root / 'user-data'
-    runtime.mkdir(exist_ok=True)
+    if root.parent.name == 'modules' and (root.parents[1] / 'hub').is_dir():
+        runtime = root.parents[1] / 'user-data' / 'ipa'
+    else:
+        runtime = root / 'user-data'
+    runtime.mkdir(parents=True, exist_ok=True)
     log_path = runtime / 'server.log'
     options = {'cwd': root, 'stdin': subprocess.DEVNULL, 'stderr': subprocess.STDOUT,
                'env': {**os.environ, 'PYTHONUTF8': '1', 'PYTHONDONTWRITEBYTECODE': '1'}}
@@ -53,7 +56,7 @@ def main():
     else:
         options['start_new_session'] = True
     with log_path.open('ab') as log:
-        child = subprocess.Popen([sys.executable, '-u', str(root / 'server.py'), '--port', str(port)], stdout=log, **options)
+        child = subprocess.Popen([sys.executable, '-u', str(root / 'server.py'), '--port', str(port), '--store', str(runtime)], stdout=log, **options)
     for _ in range(50):
         if ready():
             if not args.no_browser:

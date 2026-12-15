@@ -22,6 +22,14 @@ import chimera_speech
 import english_speech
 
 ROOT = Path(__file__).resolve().parent
+
+
+def default_store_dir():
+    if ROOT.parent.name == 'modules' and (ROOT.parents[1] / 'hub').is_dir():
+        return ROOT.parents[1] / 'user-data' / 'ipa'
+    return ROOT / 'user-data'
+
+
 MAX_BODY = 24 * 1024 * 1024
 MAX_AUDIO = 12 * 1024 * 1024
 TYPES = {'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/wav': 'wav'}
@@ -42,6 +50,17 @@ def clean_lesson(lesson_id, phone):
 
 def now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def abx_attempt(body, *, restore=False):
+    pair, voice = body.get('pair'), body.get('voice')
+    target, choice = body.get('target'), body.get('choice')
+    if (pair not in ('iy', 'yi', 'iu', 'ui', 'yu', 'uy') or voice not in ('male', 'female')
+            or target not in tuple(pair) or choice not in tuple(pair)):
+        raise ValueError('跨音色听辨记录无效')
+    return {'kind': 'abx', 'id': str(uuid.UUID(str(body.get('id')))) if restore else str(uuid.uuid4()),
+            'pair': pair, 'voice': voice, 'target': target, 'choice': choice, 'correct': choice == target,
+            'created': str(body.get('created', now()))[:50] if restore else now()}
 
 
 def write_json(path, value):
@@ -176,6 +195,9 @@ class Store:
             # Keep only well-shaped attempts; answers are never recalculated as speech scores.
             attempts = []
             for a in state['attempts']:
+                if isinstance(a, dict) and a.get('kind') == 'abx':
+                    attempts.append(abx_attempt(a, restore=True))
+                    continue
                 if not isinstance(a, dict) or a.get('sample') not in samples:
                     raise ValueError('练习记录无效')
                 sid, choice = a['sample'], a.get('choice')
@@ -270,7 +292,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 return self.send(app.store.read())
         if path == '/api/health':
-            return self.send({'ok': True, 'features': ['segments-v1', 'mandarin-v1', 'english-typing-v1'], 'engine': app.engine is not None, 'engine_error': None})
+            return self.send({'ok': True, 'features': ['segments-v1', 'mandarin-v1', 'english-typing-v1', 'abx-v1'], 'engine': app.engine is not None, 'engine_error': None})
         if path == '/api/chimera/status':
             return self.send({'available': app.chimera_binary is not None})
         if path == '/api/phonemes':
@@ -411,6 +433,13 @@ class Handler(BaseHTTPRequestHandler):
                     item['note'] = note
                     write_json(app.store.file, state)
                 return self.send({'ok': True})
+            if path == '/api/abx':
+                item = abx_attempt(body)
+                with LOCK:
+                    state = app.store.read()
+                    state['attempts'].append(item)
+                    write_json(app.store.file, state)
+                return self.send(item)
             if path == '/api/answer':
                 choice = body.get('choice')
                 qid = body.get('id')
@@ -459,7 +488,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=8788)
-    parser.add_argument('--store', type=Path, default=ROOT / 'user-data')
+    parser.add_argument('--store', type=Path, default=default_store_dir())
     args = parser.parse_args()
     app = App(args.port, args.store)
     print('IPA 学习台 http://127.0.0.1:' + str(app.server_port), flush=True)

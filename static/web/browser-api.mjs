@@ -164,6 +164,11 @@ async function speech(path, body) {
     'X-Chimera-Marks': encodeURIComponent(marks),
   }});
 }
+function abxAttempt({pair,voice,target,choice}, id = crypto.randomUUID(), created = new Date().toISOString()) {
+  if (!['iy','yi','iu','ui','yu','uy'].includes(pair) || !['male','female'].includes(voice) ||
+      ![...pair].includes(target) || ![...pair].includes(choice)) throw new Error('跨音色听辨记录无效');
+  return {kind:'abx', id, pair, voice, target, choice, correct:target===choice, created:String(created).slice(0,50)};
+}
 export async function browserRequest(path, body) {
   const url = new URL(path, site);
   if (!url.pathname.startsWith('/api/')) return fetch(new URL(path.replace(/^\//, ''), site));
@@ -178,6 +183,11 @@ export async function browserRequest(path, body) {
     case '/api/note':
     case '/api/segments': return updateRecording(url.pathname, body);
     case '/api/question': return question(url.searchParams.get('mode'));
+    case '/api/abx': {
+      const item = abxAttempt(body);
+      await editStore(['attempts'], 'readwrite', tx => tx.objectStore('attempts').add(item));
+      return json(item);
+    }
     case '/api/answer': return answer(body);
     case '/api/chimera/status': return json(await synthesize({kind:'status'}));
     case '/api/chimera/speech':
@@ -220,6 +230,7 @@ async function importBackup(file) {
       created: String(record.created ?? ''), blob: new Blob([bytes], {type: record.mime})};
   });
   const attempts = state.attempts.map(item => {
+    if (item.kind === 'abx' && validId(item.id)) return abxAttempt(item, item.id, item.created);
     const options = groups.find(group => group.id === item.group)?.samples;
     const sampleChoice = item.kind === 'sample-choice';
     if (!validId(item.id) || !samples.has(item.sample) || (sampleChoice
